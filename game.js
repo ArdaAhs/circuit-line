@@ -11986,9 +11986,9 @@
 
   function shiftOutputTerminalByOne() {
     const out = state.outputTerms[0];
-    if (!out) return;
+    if (!out) return false;
     const maxIdx = out.side === 'left' || out.side === 'right' ? state.gridRows - 1 : state.gridCols - 1;
-    if (maxIdx <= 0) return;
+    if (maxIdx <= 0) return false;
 
     let dir = state.shiftDir || 1;
     let nextIdx = out.index + dir;
@@ -11996,7 +11996,7 @@
       dir = -dir;
       nextIdx = out.index + dir;
     }
-    if (nextIdx < 0 || nextIdx > maxIdx) return;
+    if (nextIdx < 0 || nextIdx > maxIdx) return false;
 
     const cand = { ...out, index: nextIdx };
     const candCell = terminalEntryCell(cand);
@@ -12004,7 +12004,7 @@
     if (candCell.r === inCell.r && candCell.c === inCell.c) {
       dir = -dir;
       nextIdx = out.index + dir;
-      if (nextIdx < 0 || nextIdx > maxIdx) return;
+      if (nextIdx < 0 || nextIdx > maxIdx) return false;
     }
 
     state.shiftDir = dir;
@@ -12012,6 +12012,7 @@
     AudioFX.socketShift();
     const anchor = terminalAnchor(out, false);
     spawnFloatingText(anchor.x, anchor.y - 16, tr('socketShiftCallout'), getActiveTheme().accentBright, 13, false, false);
+    return true;
   }
 
   function triggerOverheatExplosion(r, c) {
@@ -12081,13 +12082,15 @@
     }
 
     // 3. Shifting Socket countdown (every 6 placed blocks)
+    let didShift = false;
     if (isShiftingSocketActive()) {
       state.shiftCountdown--;
       if (state.shiftCountdown <= 0) {
         state.shiftCountdown = SHIFT_SOCKET_MOVES;
-        shiftOutputTerminalByOne();
+        didShift = Boolean(shiftOutputTerminalByOne());
       }
     }
+    return didShift;
   }
 
   function getMultiClearCallout(rowCount, colCount) {
@@ -12223,7 +12226,174 @@
     return { fullRows, fullCols, circuitMatch };
   }
 
-  function finalizeTurnAfterClear() {
+  function igniteCircuitClear(circuitMatch, fullRows = [], fullCols = [], comboMult = 1, fromPostShift = false) {
+    const rows = state.gridRows;
+    const cols = state.gridCols;
+    const boardCenterX = layout.boardX + layout.boardW * 0.5;
+    const boardCenterY = layout.boardY + layout.boardH * 0.5;
+    const { path: circuitPath, outputTerm } = circuitMatch;
+    const clearFlags = new Uint8Array(rows * cols);
+
+    for (let i = 0; i < fullRows.length; i++) {
+      const r = fullRows[i];
+      for (let c = 0; c < cols; c++) clearFlags[r * cols + c] = 1;
+    }
+    for (let i = 0; i < fullCols.length; i++) {
+      const c = fullCols[i];
+      for (let r = 0; r < rows; r++) clearFlags[r * cols + c] = 1;
+    }
+
+    let hitGoldenChip = false;
+    let diodesTriggered = 0;
+    for (let i = 0; i < circuitPath.length; i++) {
+      const node = circuitPath[i];
+      const cell = state.grid[node.r][node.c];
+      clearFlags[node.r * cols + node.c] = 2;
+
+      // Diode / Line Blaster sweep along entire horizontal row or vertical column!
+      if (cell && cell.diodeDir) {
+        diodesTriggered++;
+        if (cell.diodeDir === 'h') {
+          for (let cc = 0; cc < cols; cc++) {
+            if (state.grid[node.r][cc] && clearFlags[node.r * cols + cc] < 2) {
+              clearFlags[node.r * cols + cc] = 2;
+            }
+          }
+          state.laserBeams.push({ type: 'h', index: node.r, life: 0, duration: 0.45 });
+        } else {
+          for (let rr = 0; rr < rows; rr++) {
+            if (state.grid[rr][node.c] && clearFlags[rr * cols + node.c] < 2) {
+              clearFlags[rr * cols + node.c] = 2;
+            }
+          }
+          state.laserBeams.push({ type: 'v', index: node.c, life: 0, duration: 0.45 });
+        }
+        AudioFX.laserSweep();
+      }
+
+      if (cell && cell.isGoldenChip) {
+        hitGoldenChip = true;
+        clearFlags[node.r * cols + node.c] = 3;
+        for (let d = 0; d < 4; d++) {
+          const nr = node.r + DIRS[d][0];
+          const nc = node.c + DIRS[d][1];
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && state.grid[nr][nc]) {
+            if (clearFlags[nr * cols + nc] < 3) clearFlags[nr * cols + nc] = 3;
+          }
+        }
+        spawnShockwave(
+          layout.boardX + (node.c + 0.5) * layout.cellSize,
+          layout.boardY + (node.r + 0.5) * layout.cellSize,
+          layout.cellSize * 1.9,
+          true,
+          0.48
+        );
+      }
+    }
+
+    const hitGoldenTerminal = Boolean(outputTerm.isGolden);
+    const isGoldenArc = hitGoldenChip || hitGoldenTerminal;
+
+    // Color Surge check: >= 70% of blocks along the path share the same base color (min path length 3)
+    let hitColorSurge = false;
+    let surgeColor = null;
+    if (circuitPath.length >= 3) {
+      const colorCounts = new Map();
+      let topName = '';
+      let topCount = 0;
+      let topColorObj = null;
+      for (let i = 0; i < circuitPath.length; i++) {
+        const cell = state.grid[circuitPath[i].r][circuitPath[i].c];
+        if (cell && cell.color) {
+          const nextCount = (colorCounts.get(cell.color.name) || 0) + 1;
+          colorCounts.set(cell.color.name, nextCount);
+          if (nextCount > topCount) {
+            topCount = nextCount;
+            topName = cell.color.name;
+            topColorObj = cell.color;
+          }
+        }
+      }
+      if (topName && topCount / circuitPath.length >= 0.7) {
+        hitColorSurge = true;
+        surgeColor = topColorObj;
+      }
+    }
+
+    computeEnergizedState(true);
+    AudioFX.circuitZap();
+    firePcbCircuitWave(state.inputTerm, circuitMatch.outputTerm, isGoldenArc);
+    Haptics.circuitZap();
+    if (isGoldenArc) state.boardPulseGold = 1;
+    else state.boardPulseAccent = 1;
+    triggerHitStop(isGoldenArc ? 0.04 : 0.032);
+    triggerShake(0.28, isGoldenArc || hitColorSurge ? 4.2 : 3.2, 1, 0);
+
+    state.lightningBolts.push({
+      path: circuitPath.slice(),
+      inputTerm: { ...state.inputTerm },
+      outputTerm: { ...outputTerm },
+      isGolden: isGoldenArc,
+      surgeColor: hitColorSurge ? surgeColor : null,
+      life: 0,
+      holdDuration: CIRCUIT_ARC_DELAY,
+      duration: CIRCUIT_ARC_DELAY + 0.38,
+      cachedJagged: null,
+      jitterTimer: 0,
+    });
+
+    // Crisp expanding ring on Circuit Clear (cheap stroke ring, ZERO shadowBlur)
+    const midNode = circuitPath[Math.floor(circuitPath.length * 0.5)];
+    spawnShockwave(
+      midNode ? layout.boardX + (midNode.c + 0.5) * layout.cellSize : boardCenterX,
+      midNode ? layout.boardY + (midNode.r + 0.5) * layout.cellSize : boardCenterY,
+      layout.cellSize * (isGoldenArc ? 2.6 : 2.15),
+      isGoldenArc,
+      0.44
+    );
+
+    let expectedBonus = CIRCUIT_BONUS;
+    if (hitGoldenChip) expectedBonus *= 2;
+    if (hitGoldenTerminal) expectedBonus *= 2;
+
+    const bannerText =
+      hitGoldenChip && hitGoldenTerminal
+        ? `+${expectedBonus} ${tr('superGolden')}`
+        : hitGoldenChip
+          ? `+${expectedBonus} ${tr('goldenChip')}`
+          : hitGoldenTerminal
+            ? `+${expectedBonus} ${tr('goldenTerminal')}`
+            : `+${expectedBonus} ${tr('circuitClear')}`;
+
+    spawnFloatingText(
+      boardCenterX,
+      boardCenterY,
+      bannerText,
+      isGoldenArc ? GOLD_BRIGHT : getActiveTheme().accent,
+      21,
+      true,
+      isGoldenArc
+    );
+
+    state.pendingCircuitClear = {
+      timer: 0,
+      duration: CIRCUIT_ARC_DELAY,
+      fullRows,
+      fullCols,
+      circuitPath,
+      clearFlags,
+      comboMult,
+      hitGoldenChip,
+      hitGoldenTerminal,
+      hitColorSurge,
+      surgeColor,
+      diodesTriggered,
+      fromPostShift,
+    };
+    syncVoltageAndStageUI(false);
+  }
+
+  function finalizeTurnAfterClear(skipPostTick = false) {
     syncLevelObjectivesUI();
     if (state.mode === 'levels' && areAllLevelObjectivesMet()) {
       computeEnergizedState();
@@ -12231,10 +12401,27 @@
       return;
     }
 
-    // Tick Overheating countdowns, Overload x2, and Shifting Sockets after turn resolves
-    tickPostMoveObstacles();
+    // Tick Overheating countdowns, Overload x2, and Shifting Sockets once per turn (skip on chained post-shift clear!)
+    let didShift = false;
+    if (!skipPostTick) {
+      didShift = tickPostMoveObstacles();
+    }
     computeEnergizedState(true);
     syncLevelObjectivesUI();
+
+    // If Shifting Socket slid onto an already-energized block, immediately ignite the completed Circuit BEFORE Lose/Move-Limit checks!
+    if (didShift && !state.pendingCircuitClear && !tutorial.active) {
+      const postShiftMatch = findActiveCircuitMatch(state.grid);
+      if (postShiftMatch) {
+        state.combo = Math.max(1, state.combo + 1);
+        if (state.combo > state.maxComboThisRun) state.maxComboThisRun = state.combo;
+        if (state.combo > (profile.maxComboEver || 0)) profile.maxComboEver = state.combo;
+        const shiftComboMult = Math.max(1, state.combo);
+        if (shiftComboMult >= 2) spawnComboBadge(shiftComboMult, 'STREAK');
+        igniteCircuitClear(postShiftMatch, [], [], shiftComboMult, true);
+        return;
+      }
+    }
 
     if (state.mode === 'levels' && areAllLevelObjectivesMet()) {
       openLevelCompleteOverlay();
@@ -12577,7 +12764,7 @@
     }
 
     spawnDynamicTerminals();
-    finalizeTurnAfterClear();
+    finalizeTurnAfterClear(Boolean(pending.fromPostShift));
   }
 
   function placePiece(slotIndex, startRow, startCol) {
@@ -12713,165 +12900,7 @@
     }
 
     if (hasCircuit) {
-      const { path: circuitPath, outputTerm } = circuitMatch;
-      const clearFlags = new Uint8Array(rows * cols);
-
-      for (let i = 0; i < fullRows.length; i++) {
-        const r = fullRows[i];
-        for (let c = 0; c < cols; c++) clearFlags[r * cols + c] = 1;
-      }
-      for (let i = 0; i < fullCols.length; i++) {
-        const c = fullCols[i];
-        for (let r = 0; r < rows; r++) clearFlags[r * cols + c] = 1;
-      }
-
-      let hitGoldenChip = false;
-      let diodesTriggered = 0;
-      for (let i = 0; i < circuitPath.length; i++) {
-        const node = circuitPath[i];
-        const cell = state.grid[node.r][node.c];
-        clearFlags[node.r * cols + node.c] = 2;
-
-        // Diode / Line Blaster sweep along entire horizontal row or vertical column!
-        if (cell && cell.diodeDir) {
-          diodesTriggered++;
-          if (cell.diodeDir === 'h') {
-            for (let cc = 0; cc < cols; cc++) {
-              if (state.grid[node.r][cc] && clearFlags[node.r * cols + cc] < 2) {
-                clearFlags[node.r * cols + cc] = 2;
-              }
-            }
-            state.laserBeams.push({ type: 'h', index: node.r, life: 0, duration: 0.45 });
-          } else {
-            for (let rr = 0; rr < rows; rr++) {
-              if (state.grid[rr][node.c] && clearFlags[rr * cols + node.c] < 2) {
-                clearFlags[rr * cols + node.c] = 2;
-              }
-            }
-            state.laserBeams.push({ type: 'v', index: node.c, life: 0, duration: 0.45 });
-          }
-          AudioFX.laserSweep();
-        }
-
-        if (cell && cell.isGoldenChip) {
-          hitGoldenChip = true;
-          clearFlags[node.r * cols + node.c] = 3;
-          for (let d = 0; d < 4; d++) {
-            const nr = node.r + DIRS[d][0];
-            const nc = node.c + DIRS[d][1];
-            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && state.grid[nr][nc]) {
-              if (clearFlags[nr * cols + nc] < 3) clearFlags[nr * cols + nc] = 3;
-            }
-          }
-          spawnShockwave(
-            layout.boardX + (node.c + 0.5) * layout.cellSize,
-            layout.boardY + (node.r + 0.5) * layout.cellSize,
-            layout.cellSize * 1.9,
-            true,
-            0.48
-          );
-        }
-      }
-
-      const hitGoldenTerminal = Boolean(outputTerm.isGolden);
-      const isGoldenArc = hitGoldenChip || hitGoldenTerminal;
-
-      // Color Surge check: >= 70% of blocks along the path share the same base color (min path length 3)
-      let hitColorSurge = false;
-      let surgeColor = null;
-      if (circuitPath.length >= 3) {
-        const colorCounts = new Map();
-        let topName = '';
-        let topCount = 0;
-        let topColorObj = null;
-        for (let i = 0; i < circuitPath.length; i++) {
-          const cell = state.grid[circuitPath[i].r][circuitPath[i].c];
-          if (cell && cell.color) {
-            const nextCount = (colorCounts.get(cell.color.name) || 0) + 1;
-            colorCounts.set(cell.color.name, nextCount);
-            if (nextCount > topCount) {
-              topCount = nextCount;
-              topName = cell.color.name;
-              topColorObj = cell.color;
-            }
-          }
-        }
-        if (topName && topCount / circuitPath.length >= 0.7) {
-          hitColorSurge = true;
-          surgeColor = topColorObj;
-        }
-      }
-
-      computeEnergizedState(true);
-      AudioFX.circuitZap();
-      firePcbCircuitWave(state.inputTerm, circuitMatch.outputTerm, isGoldenArc);
-      Haptics.circuitZap();
-      if (isGoldenArc) state.boardPulseGold = 1;
-      else state.boardPulseAccent = 1;
-      triggerHitStop(isGoldenArc ? 0.04 : 0.032);
-      triggerShake(0.28, isGoldenArc || hitColorSurge ? 4.2 : 3.2, 1, 0);
-
-      state.lightningBolts.push({
-        path: circuitPath.slice(),
-        inputTerm: { ...state.inputTerm },
-        outputTerm: { ...outputTerm },
-        isGolden: isGoldenArc,
-        surgeColor: hitColorSurge ? surgeColor : null,
-        life: 0,
-        holdDuration: CIRCUIT_ARC_DELAY,
-        duration: CIRCUIT_ARC_DELAY + 0.38,
-        cachedJagged: null,
-        jitterTimer: 0,
-      });
-
-      // Crisp expanding ring on Circuit Clear (cheap stroke ring, ZERO shadowBlur)
-      const midNode = circuitPath[Math.floor(circuitPath.length * 0.5)];
-      spawnShockwave(
-        midNode ? layout.boardX + (midNode.c + 0.5) * layout.cellSize : boardCenterX,
-        midNode ? layout.boardY + (midNode.r + 0.5) * layout.cellSize : boardCenterY,
-        layout.cellSize * (isGoldenArc ? 2.6 : 2.15),
-        isGoldenArc,
-        0.44
-      );
-
-      let expectedBonus = CIRCUIT_BONUS;
-      if (hitGoldenChip) expectedBonus *= 2;
-      if (hitGoldenTerminal) expectedBonus *= 2;
-
-      const bannerText =
-        hitGoldenChip && hitGoldenTerminal
-          ? `+${expectedBonus} ${tr('superGolden')}`
-          : hitGoldenChip
-            ? `+${expectedBonus} ${tr('goldenChip')}`
-            : hitGoldenTerminal
-              ? `+${expectedBonus} ${tr('goldenTerminal')}`
-              : `+${expectedBonus} ${tr('circuitClear')}`;
-
-      spawnFloatingText(
-        boardCenterX,
-        boardCenterY,
-        bannerText,
-        isGoldenArc ? GOLD_BRIGHT : getActiveTheme().accent,
-        21,
-        true,
-        isGoldenArc
-      );
-
-      state.pendingCircuitClear = {
-        timer: 0,
-        duration: CIRCUIT_ARC_DELAY,
-        fullRows,
-        fullCols,
-        circuitPath,
-        clearFlags,
-        comboMult,
-        hitGoldenChip,
-        hitGoldenTerminal,
-        hitColorSurge,
-        surgeColor,
-        diodesTriggered,
-      };
-      syncVoltageAndStageUI(false);
+      igniteCircuitClear(circuitMatch, fullRows, fullCols, comboMult, false);
       return true;
     }
 
