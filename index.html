@@ -15,10 +15,175 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
+  <script>
+    (function () {
+      window.__CL_BOOT_START = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      var themes = {
+        cyan:    { bg: '#08101e', bgB: '#0c1a30', accent: '#22d3ee', accentB: '#a5f3fc', text: '#f8fafc', muted: '#94a3b8', track: '#0c182c', border: 'rgba(148,163,184,0.24)', light: false },
+        arctic:  { bg: '#edf2f7', bgB: '#e2e8f0', accent: '#0284c7', accentB: '#0369a1', text: '#0f172a', muted: '#475569', track: '#cbd5e1', border: '#cbd5e1', light: true },
+        amber:   { bg: '#160f0c', bgB: '#231610', accent: '#f59e0b', accentB: '#fde68a', text: '#fffbeb', muted: '#c4a48a', track: '#241711', border: 'rgba(217,119,6,0.32)', light: false },
+        solar:   { bg: '#16080d', bgB: '#260f18', accent: '#f97316', accentB: '#fdba74', text: '#fff1f2', muted: '#cc97a5', track: '#29101a', border: 'rgba(251,113,133,0.3)', light: false },
+        pink:    { bg: '#100b1e', bgB: '#1d1336', accent: '#a855f7', accentB: '#d8b4fe', text: '#faf5ff', muted: '#b69cd6', track: '#1f1538', border: 'rgba(192,132,252,0.3)', light: false },
+        emerald: { bg: '#061812', bgB: '#0d2920', accent: '#10b981', accentB: '#6ee7b7', text: '#ecfdf5', muted: '#86b8a5', track: '#0e2c22', border: 'rgba(217,119,6,0.32)', light: false },
+        mono:    { bg: '#0a0a0d', bgB: '#16161c', accent: '#eab308', accentB: '#fef08a', text: '#fafafa', muted: '#a1a1aa', track: '#18181f', border: 'rgba(234,179,8,0.3)', light: false }
+      };
+      var themeId = 'cyan';
+      var lang = (typeof navigator !== 'undefined' && navigator.language && navigator.language.toLowerCase().indexOf('tr') === 0) ? 'tr' : 'en';
+      var reduced = (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      try {
+        var raw = localStorage.getItem('circuit_line_profile_v1');
+        if (raw) {
+          var p = JSON.parse(raw);
+          if (p && p.selectedTheme && themes[p.selectedTheme]) themeId = p.selectedTheme;
+          if (p && p.settings) {
+            if (p.settings.lang === 'tr' || p.settings.lang === 'en') lang = p.settings.lang;
+            if (typeof p.settings.reducedMotion === 'boolean') reduced = p.settings.reducedMotion;
+          }
+        }
+      } catch (e) {}
+      var t = themes[themeId] || themes.cyan;
+      var root = document.documentElement;
+      root.setAttribute('data-theme', themeId);
+      root.setAttribute('lang', lang);
+      root.setAttribute('data-reduced-motion', reduced ? 'true' : 'false');
+      root.style.setProperty('--splash-bg', t.bg);
+      root.style.setProperty('--splash-bg-b', t.bgB);
+      root.style.setProperty('--splash-accent', t.accent);
+      root.style.setProperty('--splash-accent-b', t.accentB);
+      root.style.setProperty('--splash-text', t.text);
+      root.style.setProperty('--splash-muted', t.muted);
+      root.style.setProperty('--splash-track', t.track);
+      root.style.setProperty('--splash-border', t.border);
+      root.style.setProperty('--splash-src', t.light ? '#0284c7' : '#22d3ee');
+      root.style.setProperty('--splash-target-on', t.light ? '#059669' : '#10b981');
+      root.style.setProperty('--splash-target-bright', t.light ? '#047857' : '#34d399');
+      window.__CL_BOOT_LANG = lang;
+      window.__CL_BOOT_REDUCED = reduced;
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', t.bg);
+    })();
+  </script>
+  <style>
+    /* Critical Zero-Flash Launch Splash Styles (renders on Frame 1 before style.css loads) */
+    #launch-splash {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding:
+        max(24px, calc(env(safe-area-inset-top, 0px) + 16px))
+        24px
+        max(34px, calc(env(safe-area-inset-bottom, 0px) + 24px));
+      background-color: var(--splash-bg, #08101e);
+      background-image: radial-gradient(circle at 50% 42%, var(--splash-bg-b, #0c1a30) 0%, var(--splash-bg, #08101e) 72%);
+      color: var(--splash-text, #f8fafc);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      opacity: 1;
+      transform: scale(1);
+      will-change: transform, opacity;
+    }
+    #launch-splash.is-done {
+      display: none !important;
+      pointer-events: none !important;
+    }
+    .app.splash-loading .home-shell {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  </style>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <div id="app" class="app on-start-screen">
+  <!-- Zero-Flash Game-Native Launch Splash & Circuit Loading Screen -->
+  <div id="launch-splash" role="status" aria-live="polite" aria-label="Loading Circuit Line">
+    <!-- Subtle Architectural PCB Corner Traces (pure SVG, zero runtime cost) -->
+    <svg class="splash-pcb-bg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.16">
+        <path d="M0 110 H72 L104 142 V215" />
+        <circle cx="104" cy="219" r="3.5" />
+        <path d="M400 132 H324 L292 164 V230" />
+        <circle cx="292" cy="234" r="3.5" />
+        <path d="M0 660 H68 L104 624 V565" />
+        <circle cx="104" cy="561" r="3.5" />
+        <path d="M400 644 H330 L294 608 V550" />
+        <circle cx="294" cy="546" r="3.5" />
+      </g>
+    </svg>
+
+    <div class="splash-top-spacer" aria-hidden="true"></div>
+
+    <!-- Centerpiece Emblem + Wordmark + Expanding Circuit Complete Pulse Rings -->
+    <div class="splash-hero">
+      <div class="splash-emblem-stage">
+        <div class="splash-pulse-ring splash-pulse-ring-a" aria-hidden="true"></div>
+        <div class="splash-pulse-ring splash-pulse-ring-b" aria-hidden="true"></div>
+        <div class="splash-emblem-frame">
+          <img
+            src="./assets/icon-192.png"
+            alt="Circuit Line"
+            class="splash-emblem-img"
+            width="104"
+            height="104"
+            decoding="sync"
+            fetchpriority="high"
+          />
+          <span class="splash-emblem-rim" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <div class="splash-wordmark">CIRCUIT LINE</div>
+    </div>
+
+    <!-- Lower-Third "Circuit Trace" Loading Bar: Source (⚡) -> PCB Track -> Target (◎) -->
+    <div class="splash-loader-wrap">
+      <div class="splash-rail">
+        <!-- Left Node: Semantic Power Source Orb (⚡) -->
+        <div class="splash-node splash-node-source" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z" />
+          </svg>
+        </div>
+
+        <!-- Recessed PCB Energy Channel -->
+        <div class="splash-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="splashProgressBar">
+          <div class="splash-fill" id="splashProgressFill"></div>
+        </div>
+
+        <!-- Right Node: Semantic Chamfered Octagon Target Socket (◎) -->
+        <div class="splash-node splash-node-target" id="splashTargetNode" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <polygon
+              class="splash-oct-body"
+              points="10,2.5 22,2.5 29.5,10 29.5,22 22,29.5 10,29.5 2.5,22 2.5,10"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+            />
+            <circle class="splash-oct-ring" cx="16" cy="16" r="6" stroke-width="2.2" />
+            <circle class="splash-oct-core" cx="16" cy="16" r="2.3" />
+          </svg>
+        </div>
+      </div>
+
+      <div id="splashStatusText" class="splash-status">INITIALIZING CIRCUIT...</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var el = document.getElementById('splashStatusText');
+      if (el && window.__CL_BOOT_LANG === 'tr') el.textContent = 'DEVRE BAŞLATILIYOR...';
+    })();
+  </script>
+
+  <div id="app" class="app on-start-screen splash-loading">
     <!-- Row 1: Pure Game Top Bar (Chunky Crown Best | Borderless Hero Score | 3D Sound & Pause) -->
     <header class="hud" aria-label="Game HUD">
       <div class="hud-left">

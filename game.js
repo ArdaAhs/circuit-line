@@ -444,6 +444,8 @@
       badge_daily7_d: 'Reach a 7-day Daily Circuit streak',
       badge_daily14_n: 'Unbroken Circuit',
       badge_daily14_d: 'Reach a 14-day Daily Circuit streak',
+      splashInit: 'INITIALIZING CIRCUIT...',
+      splashReady: 'READY',
     },
     tr: {
       score: 'SKOR',
@@ -774,6 +776,8 @@
       badge_daily7_d: '7 günlük Günlük Devre serisi yap',
       badge_daily14_n: 'Kesintisiz Devre',
       badge_daily14_d: '14 günlük Günlük Devre serisi yap',
+      splashInit: 'DEVRE BAŞLATILIYOR...',
+      splashReady: 'HAZIR',
     },
   };
 
@@ -16078,14 +16082,178 @@
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
   });
 
+  // =========================================================================
+  // Game-Native Launch Splash Controller (Real Milestones + 1.1s Eased Pacing + 2.5s Fail-Safe)
+  // =========================================================================
+  const LaunchSplash = (() => {
+    const el = document.getElementById('launch-splash');
+    const fillEl = document.getElementById('splashProgressFill');
+    const barEl = document.getElementById('splashProgressBar');
+    const statusEl = document.getElementById('splashStatusText');
+    const MIN_DISPLAY_MS = 1100;
+    const FAILSAFE_MS = 2500;
+    const startMs = typeof window.__CL_BOOT_START === 'number' ? window.__CL_BOOT_START : performance.now();
+
+    let milestone = 0.25; // 25%: DOM + profile/theme loaded
+    let displayed = 0.08;
+    let fontsReady = false;
+    let cachesReady = false;
+    let completed = false;
+    let rafId = 0;
+    let failsafeTimer = null;
+
+    function isReduced() {
+      return Boolean(
+        (profile && profile.settings && profile.settings.reducedMotion) ||
+        window.__CL_BOOT_REDUCED ||
+        (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      );
+    }
+
+    function setVisualProgress(p) {
+      const clamped = Math.max(0, Math.min(1, p));
+      if (fillEl) fillEl.style.transform = `scaleX(${clamped.toFixed(4)})`;
+      if (barEl) barEl.setAttribute('aria-valuenow', String(Math.round(clamped * 100)));
+    }
+
+    function updateStatus(isReady) {
+      if (!statusEl) return;
+      try {
+        statusEl.textContent = tr(isReady ? 'splashReady' : 'splashInit');
+      } catch {
+        statusEl.textContent = isReady ? 'READY' : 'INITIALIZING CIRCUIT...';
+      }
+    }
+
+    function setMilestone(val) {
+      if (val > milestone) milestone = Math.min(1, val);
+    }
+
+    function finishReveal() {
+      if (completed) return;
+      completed = true;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (failsafeTimer !== null) {
+        clearTimeout(failsafeTimer);
+        failsafeTimer = null;
+      }
+      setVisualProgress(1);
+      updateStatus(true);
+
+      if (!el) {
+        if (appEl) appEl.classList.remove('splash-loading', 'splash-revealing');
+        return;
+      }
+
+      const reduced = isReduced();
+      el.classList.add('is-ignited');
+
+      if (reduced) {
+        setTimeout(() => {
+          el.classList.add('is-revealing');
+          if (appEl) {
+            appEl.classList.remove('splash-loading');
+            appEl.classList.add('splash-revealing');
+          }
+          setTimeout(() => {
+            el.classList.add('is-done');
+            if (appEl) appEl.classList.remove('splash-revealing');
+          }, 220);
+        }, 90);
+      } else {
+        // 1. Circuit Ignition (~160ms) -> Target Socket (◎) snaps emerald + shockwave expands
+        // 2. Smooth Reveal (~340ms) -> Splash scales 1.06 & fades while Start Screen settles 0.96 -> 1
+        setTimeout(() => {
+          el.classList.add('is-revealing');
+          if (appEl) {
+            appEl.classList.remove('splash-loading');
+            appEl.classList.add('splash-revealing');
+          }
+          setTimeout(() => {
+            el.classList.add('is-done');
+            if (appEl) appEl.classList.remove('splash-revealing');
+          }, 370);
+        }, 160);
+      }
+    }
+
+    function tick() {
+      if (completed || !el) return;
+      const now = performance.now();
+      const elapsed = Math.max(0, now - startMs);
+      const timeFrac = Math.min(1, elapsed / (MIN_DISPLAY_MS - 60));
+      // Smooth cubic ease-out pacing curve coupled to real milestones
+      const easedTime = 1 - Math.pow(1 - timeFrac, 2.15);
+      const allReady = fontsReady && cachesReady;
+      const target = allReady
+        ? Math.min(1, 0.16 + easedTime * 0.84)
+        : Math.min(milestone, 0.16 + easedTime * 0.78);
+
+      displayed += (target - displayed) * 0.18;
+      if (allReady && elapsed >= MIN_DISPLAY_MS && displayed >= 0.975) {
+        finishReveal();
+        return;
+      }
+      setVisualProgress(displayed);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function start() {
+      if (!el) {
+        if (appEl) appEl.classList.remove('splash-loading');
+        return;
+      }
+      updateStatus(false);
+      setVisualProgress(displayed);
+
+      // Milestone 2 (~55%): Local bundled Rubik fonts ready
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          fontsReady = true;
+          setMilestone(cachesReady ? 1 : 0.55);
+        }).catch(() => {
+          fontsReady = true;
+          setMilestone(cachesReady ? 1 : 0.55);
+        });
+      } else {
+        fontsReady = true;
+        setMilestone(0.55);
+      }
+
+      // Hard fail-safe (2.5s): NEVER trap the player even if a font/asset stalls
+      failsafeTimer = setTimeout(() => {
+        fontsReady = true;
+        cachesReady = true;
+        milestone = 1;
+        finishReveal();
+      }, FAILSAFE_MS);
+
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function markCachesReady() {
+      cachesReady = true;
+      setMilestone(fontsReady ? 1 : 0.85);
+    }
+
+    return { start, setMilestone, markCachesReady, finishReveal };
+  })();
+
   // Boot (defensively guarded so no corrupted storage key can ever brick app launch)
+  LaunchSplash.start();
   try {
     checkAndUnlockBadges(false);
     saveProfile();
     applyReducedMotion();
     applyTheme(profile.selectedTheme, false);
+    LaunchSplash.setMilestone(0.25);
     syncResponsiveToolDock();
     computeLayout(true);
+    MenuCircuitBg.rebuild(getActiveTheme(), true);
+    LaunchSplash.markCachesReady();
     resetGame(true, false);
     applyTranslations();
     // Auto-launch interactive 3-step FTUE ONLY on a truly fresh install (never blocks returning players!)
@@ -16096,6 +16264,7 @@
     applyTheme('cyan', false);
     syncResponsiveToolDock();
     computeLayout(true);
+    LaunchSplash.markCachesReady();
     resetGame(true, false);
   }
   requestAnimationFrame(frame);

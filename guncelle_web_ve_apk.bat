@@ -46,13 +46,19 @@ echo --- [WEB] GitHub Pages Guncelleniyor ---
 cd /d "D:\Circuit Line Game Files"
 git add index.html style.css game.js manifest.json assets/ .github/ .gitignore guncelle_web_ve_apk.bat
 git diff --cached --quiet
-if %errorlevel%==0 (
+if not errorlevel 1 (
   echo Degisiklik bulunamadi, yine de push kontrol ediliyor...
-) else (
-  set /p msg="Commit mesaji (bos birakilirsa 'Update Circuit Line'): "
-  if "%msg%"=="" set msg=Update Circuit Line
-  git commit -m "%msg%"
+  goto :do_web_push
 )
+set "msg="
+set /p msg="Commit mesaji (bos birakilirsa 'Update Circuit Line'): "
+if "%msg%"=="" set "msg=Update Circuit Line"
+git commit -m "%msg%"
+if errorlevel 1 (
+  echo [HATA] Git commit basarisiz oldu!
+  exit /b 1
+)
+:do_web_push
 git push -u origin main
 if errorlevel 1 (
   echo [HATA] GitHub'a gonderilemedi. GitHub girisi veya repo olusturulmasi gerekebilir.
