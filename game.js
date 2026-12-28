@@ -498,6 +498,7 @@
       hintCircuitCallout: 'CIRCUIT MOVE!',
       hintCrossCallout: 'MULTI-CLEAR!',
       hintNoMoveToast: 'No legal moves left!',
+      hintRotateOrEmpToast: 'No fit as-is — try Rotate or EMP!',
     },
     tr: {
       score: 'SKOR',
@@ -861,6 +862,7 @@
       hintCircuitCallout: 'DEVRE HAMLESİ!',
       hintCrossCallout: 'ÇAPRAZ HAMLE!',
       hintNoMoveToast: 'Geçerli hamle kalmadı!',
+      hintRotateOrEmpToast: 'Bu açıyla yer yok — Döndür veya EMP kullan!',
     },
   };
 
@@ -2575,6 +2577,8 @@
     rotatePreviewPiece: null,
     activeHint: null, // { slotRef, r, c, piece, reason }
     hintRefilling: false,
+    hintFocusBoost: 0,
+    queuedHintTap: false,
     isLowSpace: false,
     musicTension: false,
     reviveUsed: false,
@@ -7362,6 +7366,8 @@
     state.empTargeting = false;
     state.empHoverCell = null;
     state.rotateMode = false;
+    state.activeHint = null;
+    state.queuedHintTap = false;
     state.isLowSpace = false;
     state.musicTension = false;
     AudioFX.setTension(false);
@@ -7438,6 +7444,8 @@
     state.empTargeting = false;
     state.empHoverCell = null;
     state.rotateMode = false;
+    state.activeHint = null;
+    state.queuedHintTap = false;
     state.isLowSpace = false;
     state.musicTension = false;
     AudioFX.setTension(false);
@@ -8045,10 +8053,35 @@
   }
 
   function clearActiveHint() {
+    state.queuedHintTap = false;
+    state.hintFocusBoost = 0;
     if (state.activeHint) {
       state.activeHint = null;
       syncVoltageAndStageUI(false);
     }
+  }
+
+  function isHintStillValid(hint) {
+    if (!hint || !hint.piece || !hint.piece.shape) return false;
+    const livePiece = hint.slotRef === 'hold' ? state.holdPiece : state.tray[hint.slotRef];
+    if (!livePiece || livePiece !== hint.piece) return false;
+    return canPlace(livePiece.shape, hint.r, hint.c, state.grid);
+  }
+
+  function canRotateUnlockAnyMove() {
+    const pieces = [];
+    for (let i = 0; i < TRAY_SLOTS; i++) {
+      if (state.tray[i]) pieces.push(state.tray[i]);
+    }
+    if (state.holdPiece) pieces.push(state.holdPiece);
+    for (let i = 0; i < pieces.length; i++) {
+      let sh = pieces[i].shape;
+      for (let t = 0; t < 3; t++) {
+        sh = rotateShape90CW(sh);
+        if (canShapeFitAnywhere(sh, state.grid)) return true;
+      }
+    }
+    return false;
   }
 
   function grantBonusHints(amount, toastKey = null) {
@@ -8064,17 +8097,19 @@
 
   // =========================================================================
   // Smart Hint AI (Strictly Event-Driven on Tap, < 5ms Worst-Case, Zero Per-Frame Cost)
-  // Scores every legal placement across 3 tray slots + Hold slot:
+  // Scores EVERY legal placement across 3 tray slots + Hold slot (bestScore = -Infinity):
   //   1) Circuit Clears (prioritizing Golden Chips, 2x Golden Targets, Diodes)
   //   2) Level Objectives (Fuses, Overheats, Cross/Multi-Clears, Lines)
-  //   3) Terminal Bridge Progress + Lookahead Survival (never recommends a trap move!)
+  //   3) Terminal Bridge Progress + Lookahead Survival (canShapeFitAnywhere)
   // =========================================================================
   function computeSmartHint() {
     const candidates = [];
     for (let i = 0; i < TRAY_SLOTS; i++) {
-      if (state.tray[i]) candidates.push({ slotRef: i, piece: state.tray[i] });
+      if (state.tray[i] && state.tray[i].shape) candidates.push({ slotRef: i, piece: state.tray[i] });
     }
-    if (state.holdPiece) candidates.push({ slotRef: 'hold', piece: state.holdPiece });
+    if (state.holdPiece && state.holdPiece.shape) {
+      candidates.push({ slotRef: 'hold', piece: state.holdPiece });
+    }
     if (candidates.length === 0) return null;
 
     const R = state.gridRows;
@@ -8101,18 +8136,19 @@
     const outEntries = state.outputTerms.map((t) => terminalEntryCell(t));
 
     let bestMove = null;
-    let bestScore = -1e9;
+    let bestScore = -Infinity;
 
     for (let ci = 0; ci < candidates.length; ci++) {
       const { slotRef, piece } = candidates[ci];
-      const pRows = piece.rows;
-      const pCols = piece.cols;
+      const shape = piece.shape;
+      const pRows = shape.length;
+      const pCols = shape[0].length;
       const maxR = R - pRows;
       const maxC = C - pCols;
 
       for (let r = 0; r <= maxR; r++) {
         for (let c = 0; c <= maxC; c++) {
-          if (!canPlace(piece.shape, r, c, state.grid)) continue;
+          if (!canPlace(shape, r, c, state.grid)) continue;
 
           // Build lightweight dry-run board
           const simBoard = cloneGrid(state.grid);
@@ -8124,7 +8160,7 @@
 
           for (let pr = 0; pr < pRows; pr++) {
             for (let pc = 0; pc < pCols; pc++) {
-              if (!piece.shape[pr][pc]) continue;
+              if (!shape[pr][pc]) continue;
               const gr = r + pr;
               const gc = c + pc;
               cellCount++;
@@ -8146,10 +8182,9 @@
                 if (d < minDistToOut) minDistToOut = d;
               }
 
-              const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
               for (let di = 0; di < 4; di++) {
-                const nr = gr + dirs[di][0];
-                const nc = gc + dirs[di][1];
+                const nr = gr + DIRS[di][0];
+                const nc = gc + DIRS[di][1];
                 if (nr < 0 || nr >= R || nc < 0 || nc >= C) {
                   neighborContacts += 0.35;
                 } else {
@@ -8232,7 +8267,7 @@
           for (let oi = 0; oi < candidates.length; oi++) {
             if (candidates[oi].slotRef === slotRef) continue;
             otherCount++;
-            if (canPlaceAnywhere(candidates[oi].piece.shape, simBoard)) otherCanFit++;
+            if (canShapeFitAnywhere(candidates[oi].piece.shape, simBoard)) otherCanFit++;
           }
           if (otherCount > 0) {
             if (otherCanFit === 0) score -= 2800;
@@ -8264,18 +8299,30 @@
       state.screen !== 'playing' ||
       state.isGameOver ||
       state.isPaused ||
-      state.pendingCircuitClear ||
       tutorial.active ||
       state.hintRefilling
     ) {
       return;
     }
 
-    // If a hint is already active for this turn, don't spend another Hint — just refocus it!
-    if (state.activeHint) {
+    // If a brief 350ms electric arc clear is mid-flight, queue the tap so it fires right as the board settles!
+    if (state.pendingCircuitClear) {
+      state.queuedHintTap = true;
       AudioFX.buttonClick();
       Haptics.tap();
       return;
+    }
+    state.queuedHintTap = false;
+
+    // Re-tap behavior: verify activeHint is still valid; if valid -> re-pulse without spending; if stale -> discard & recompute!
+    if (state.activeHint) {
+      if (isHintStillValid(state.activeHint)) {
+        state.hintFocusBoost = 1;
+        AudioFX.buttonClick();
+        Haptics.tap();
+        return;
+      }
+      state.activeHint = null;
     }
 
     if (state.rotateMode) exitRotateMode();
@@ -8310,16 +8357,26 @@
       return;
     }
 
-    const best = computeSmartHint();
+    let best = null;
+    try {
+      best = computeSmartHint();
+    } catch {
+      best = null;
+    }
+
     if (!best) {
       AudioFX.buttonClick();
-      showToast(tr('hintNoMoveToast'));
+      Haptics.tap();
+      const canRescue = (state.rotateTokens > 0 && canRotateUnlockAnyMove()) || state.empCharges > 0;
+      showToast(tr(canRescue ? 'hintRotateOrEmpToast' : 'hintNoMoveToast'));
+      syncVoltageAndStageUI(false);
       return;
     }
 
     profile.hintBalance = Math.max(0, balance - 1);
     saveProfile();
     state.activeHint = best;
+    state.hintFocusBoost = 1;
     AudioFX.buttonClick();
     Haptics.tap();
     syncVoltageAndStageUI(false);
@@ -8695,9 +8752,9 @@
       const hintBal = Math.max(0, Math.floor(Number(profile.hintBalance) || 0));
       const needsRefill = hintBal <= 0 && !state.activeHint;
       const canRefill = AdManager.isRewardedReady('hint');
+      // Never lock hintBtn disabled during the brief 350ms pendingCircuitClear (tap queues cleanly!)
       hintBtn.disabled =
         state.isGameOver ||
-        Boolean(state.pendingCircuitClear) ||
         tutorial.active ||
         state.hintRefilling ||
         (needsRefill && !canRefill);
@@ -11179,6 +11236,8 @@
     state.empTargeting = false;
     state.empHoverCell = null;
     state.rotateMode = false;
+    state.activeHint = null;
+    state.queuedHintTap = false;
     state.isLowSpace = false;
     state.musicTension = false;
     AudioFX.setTension(false);
@@ -11278,6 +11337,8 @@
     state.empTargeting = false;
     state.empHoverCell = null;
     state.rotateMode = false;
+    state.activeHint = null;
+    state.queuedHintTap = false;
     state.isLowSpace = false;
     state.musicTension = false;
     AudioFX.setTension(false);
@@ -12189,26 +12250,37 @@
 
     if (state.mode === 'levels') {
       if (state.levelMovesLeft <= 0) {
+        state.queuedHintTap = false;
         openLevelFailedOverlay('outOfMoves');
       } else if (remaining > 0 && !anyCanFit) {
+        state.queuedHintTap = false;
         openLevelFailedOverlay('moves');
       } else {
         saveActiveRun();
+        if (state.queuedHintTap) {
+          state.queuedHintTap = false;
+          triggerSmartHint();
+        }
       }
       return;
     }
 
     if (remaining > 0 && !anyCanFit) {
+      state.queuedHintTap = false;
       if (state.mode === 'zen') {
         performZenAutoRelief();
         saveActiveRun();
-        return;
+      } else {
+        triggerGameOver('moves');
       }
-      triggerGameOver('moves');
       return;
     }
 
     saveActiveRun();
+    if (state.queuedHintTap) {
+      state.queuedHintTap = false;
+      triggerSmartHint();
+    }
   }
 
   function resolvePendingCircuitClear() {
@@ -14556,6 +14628,7 @@
     if (state.hitStopTimer > 0) {
       state.hitStopTimer = Math.max(0, state.hitStopTimer - dt);
       if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+    if (state.hintFocusBoost > 0) state.hintFocusBoost = Math.max(0, state.hintFocusBoost - dt * 1.85);
 
     // Update pooled ~220ms "Power Snap" surge waves on newly linked blocks
     for (let i = 0; i < MAX_POWER_SNAPS; i++) {
@@ -14609,6 +14682,7 @@
       state.boardPulseGold = Math.max(0, state.boardPulseGold - dt * 1.7);
     }
     if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+    if (state.hintFocusBoost > 0) state.hintFocusBoost = Math.max(0, state.hintFocusBoost - dt * 1.85);
 
     // Update pooled ~220ms "Power Snap" surge waves on newly linked blocks
     for (let i = 0; i < MAX_POWER_SNAPS; i++) {
@@ -16101,11 +16175,17 @@
   function drawActiveHintOverlay(theme, pulse) {
     const hint = state.activeHint;
     if (!hint || !hint.piece) return;
+    if (!isHintStillValid(hint)) {
+      state.activeHint = null;
+      syncVoltageAndStageUI(false);
+      return;
+    }
     const { boardX, boardY, cellSize } = layout;
+    const boost = state.hintFocusBoost || 0;
     const pad = Math.max(2, cellSize * 0.08);
     const tileR = Math.max(4, cellSize * 0.2);
-    const fillAlpha = 0.2 + pulse * 0.16;
-    const strokeAlpha = 0.72 + pulse * 0.26;
+    const fillAlpha = Math.min(0.55, 0.22 + pulse * 0.16 + boost * 0.2);
+    const strokeAlpha = Math.min(1, 0.78 + pulse * 0.22);
     const strokeCol = theme.isLight ? '#d97706' : GOLD_BRIGHT;
     const fillCol = theme.isLight ? `rgba(245, 158, 11, ${fillAlpha})` : `rgba(251, 191, 36, ${fillAlpha})`;
 
@@ -16113,7 +16193,7 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.setLineDash([Math.max(4, cellSize * 0.16), Math.max(3, cellSize * 0.1)]);
-    ctx.lineDashOffset = -(state.time * 22);
+    ctx.lineDashOffset = -(state.time * 24);
 
     const shape = hint.piece.shape;
     for (let pr = 0; pr < shape.length; pr++) {
@@ -16123,18 +16203,31 @@
         const gy = boardY + (hint.r + pr) * cellSize + pad;
         const gs = cellSize - pad * 2;
 
+        // Expanding focus echo ring on initial hint tap / re-tap (pure stroke, 0 shadowBlur)
+        if (boost > 0.02) {
+          const expand = (1 - boost) * 6;
+          ctx.save();
+          ctx.setLineDash([]);
+          ctx.globalAlpha = boost * 0.75;
+          roundRectPath(ctx, gx - expand, gy - expand, gs + expand * 2, gs + expand * 2, tileR + expand * 0.4);
+          ctx.strokeStyle = theme.isLight ? '#0284c7' : GOLD_CORE;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        }
+
         roundRectPath(ctx, gx, gy, gs, gs, tileR);
         ctx.fillStyle = fillCol;
         ctx.fill();
 
         ctx.globalAlpha = strokeAlpha;
         ctx.strokeStyle = strokeCol;
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.6;
         ctx.stroke();
 
-        // Crisp inner corner dot for high contrast on both dark & Arctic Lab themes
+        // Crisp inner center dot for instant visibility on both dark & Arctic Lab themes
         ctx.beginPath();
-        ctx.arc(gx + gs * 0.5, gy + gs * 0.5, Math.max(2.2, cellSize * 0.085), 0, Math.PI * 2);
+        ctx.arc(gx + gs * 0.5, gy + gs * 0.5, Math.max(2.4, cellSize * 0.095), 0, Math.PI * 2);
         ctx.fillStyle = theme.isLight ? '#b45309' : GOLD_CORE;
         ctx.fill();
         ctx.globalAlpha = 1;
@@ -16258,11 +16351,22 @@
 
       if (isHintedSlot && !state.rotateMode) {
         const hp = 0.5 + 0.5 * Math.sin(state.time * 6.2);
+        const boost = state.hintFocusBoost || 0;
+        if (boost > 0.02) {
+          const ex = (1 - boost) * 6;
+          ctx.save();
+          ctx.globalAlpha = boost * 0.72;
+          roundRectPath(ctx, slot.x + 4 - ex, slot.y + 4 - ex, slot.w - 8 + ex * 2, slot.h - 8 + ex * 2, 16 + ex * 0.4);
+          ctx.strokeStyle = theme.isLight ? '#0284c7' : GOLD_CORE;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          ctx.restore();
+        }
         roundRectPath(ctx, slot.x + 4, slot.y + 4, slot.w - 8, slot.h - 8, 16);
-        ctx.fillStyle = theme.isLight ? `rgba(245, 158, 11, ${0.12 + hp * 0.08})` : `rgba(251, 191, 36, ${0.1 + hp * 0.1})`;
+        ctx.fillStyle = theme.isLight ? `rgba(245, 158, 11, ${0.13 + hp * 0.08 + boost * 0.1})` : `rgba(251, 191, 36, ${0.12 + hp * 0.1 + boost * 0.12})`;
         ctx.fill();
         ctx.strokeStyle = theme.isLight ? '#d97706' : GOLD_BRIGHT;
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.6;
         ctx.stroke();
       }
 
@@ -16348,11 +16452,22 @@
         const isHintedHold = Boolean(state.activeHint && state.activeHint.slotRef === 'hold');
         if (isHintedHold && !state.rotateMode) {
           const hp = 0.5 + 0.5 * Math.sin(state.time * 6.2);
+          const boost = state.hintFocusBoost || 0;
+          if (boost > 0.02) {
+            const ex = (1 - boost) * 6;
+            ctx.save();
+            ctx.globalAlpha = boost * 0.72;
+            roundRectPath(ctx, holdRect.x + 1 - ex, holdRect.y + 1 - ex, holdRect.w - 2 + ex * 2, holdRect.h - 2 + ex * 2, 15 + ex * 0.4);
+            ctx.strokeStyle = theme.isLight ? '#0284c7' : GOLD_CORE;
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+            ctx.restore();
+          }
           roundRectPath(ctx, holdRect.x + 1, holdRect.y + 1, holdRect.w - 2, holdRect.h - 2, 15);
-          ctx.fillStyle = theme.isLight ? `rgba(245, 158, 11, ${0.14 + hp * 0.08})` : `rgba(251, 191, 36, ${0.12 + hp * 0.1})`;
+          ctx.fillStyle = theme.isLight ? `rgba(245, 158, 11, ${0.14 + hp * 0.08 + boost * 0.1})` : `rgba(251, 191, 36, ${0.12 + hp * 0.1 + boost * 0.12})`;
           ctx.fill();
           ctx.strokeStyle = theme.isLight ? '#d97706' : GOLD_BRIGHT;
-          ctx.lineWidth = 2.4;
+          ctx.lineWidth = 2.6;
           ctx.stroke();
         }
         const isSelectedForRotate =
