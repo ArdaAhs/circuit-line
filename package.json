@@ -1,0 +1,18 @@
+{
+  "name": "circuit-line",
+  "version": "1.0.9",
+  "private": true,
+  "description": "Circuit Line — Mobile-first HTML5 Canvas Puzzle Game (Web + Android + iOS)",
+  "scripts": {
+    "stage:web": "node -e \"const fs=require('fs'),p=require('path');fs.rmSync('www',{recursive:true,force:true});fs.mkdirSync('www',{recursive:true});for(const f of ['index.html','style.css','game.js','manifest.json'])fs.copyFileSync(f,p.join('www',f));fs.cpSync('assets',p.join('www','assets'),{recursive:true});\"",
+    "sync:ios": "npm run stage:web && npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/app": "9.0.3",
+    "@capacitor/cli": "9.2.0",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.2.0",
+    "@capacitor/status-bar": "9.0.3"
+  }
+}

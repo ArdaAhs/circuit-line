@@ -1,0 +1,111 @@
+name: Build Circuit Line iOS (.ipa)
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "index.html"
+      - "style.css"
+      - "game.js"
+      - "manifest.json"
+      - "assets/**"
+      - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.json"
+      - "ios/**"
+      - ".github/workflows/build-ios-ipa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "ios-ipa-build"
+  cancel-in-progress: true
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Node dependencies
+        run: npm ci || npm install
+
+      - name: Stage web bundle and sync Capacitor iOS
+        run: |
+          npm run stage:web
+          npx cap sync ios
+
+      - name: Build unsigned Release iOS app (iphoneos)
+        run: |
+          cd ios/App
+          if [ -f "Podfile" ]; then
+            echo "Detected CocoaPods -> running pod install..."
+            pod install --repo-update
+            xcodebuild \
+              -workspace App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              clean build
+          else
+            echo "Detected Swift Package Manager -> building App.xcodeproj..."
+            xcodebuild \
+              -project App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              clean build
+          fi
+
+      - name: Package CircuitLine-iOS.ipa
+        run: |
+          APP_PATH="ios/App/build/Build/Products/Release-iphoneos/App.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "ERROR: App.app not found at $APP_PATH"
+            find ios/App/build -maxdepth 5 -name "*.app" || true
+            exit 1
+          fi
+          rm -rf Payload CircuitLine-iOS.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry CircuitLine-iOS.ipa Payload
+          ls -lh CircuitLine-iOS.ipa
+
+      - name: Upload CircuitLine-iOS.ipa as Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CircuitLine-iOS-ipa
+          path: CircuitLine-iOS.ipa
+          retention-days: 30
+
+      - name: Publish rolling GitHub Release (latest-ios)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          NOTES="Circuit Line iOS unsigned sideload build (\`${SHORT_SHA}\`). Install via Sideloadly (Windows) or SideStore (iPhone) with full native Taptic Engine haptics."
+          if gh release view latest-ios >/dev/null 2>&1; then
+            gh release upload latest-ios CircuitLine-iOS.ipa --clobber
+            gh release edit latest-ios --title "Circuit Line iOS (Latest)" --notes "$NOTES"
+          else
+            gh release create latest-ios CircuitLine-iOS.ipa \
+              --title "Circuit Line iOS (Latest)" \
+              --notes "$NOTES"
+          fi

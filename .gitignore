@@ -6,10 +6,22 @@ release-keys/
 android/keystore.properties
 keystore.properties
 
-# Dependencies, Android build outputs & OS junk
+# Dependencies, staged web outputs & build artifacts
 node_modules/
+www/
+_site/
 android/app/build/
 android/build/
 android/.gradle/
+
+# iOS generated build outputs & local IPA downloads
+ios/App/Pods/
+ios/App/build/
+ios/App/DerivedData/
+ios/App/App/public/
+ios-builds/
+*.ipa
+
+# OS junk
 .DS_Store
 Thumbs.db
