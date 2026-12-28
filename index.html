@@ -107,7 +107,7 @@
     </header>
 
     <!-- Row 2: Chunky Segmented Energy Capsule Tube & 3D-Lip Tactical Powerups -->
-    <section class="voltage-strip" aria-label="Stage, Energy Capsule, Rotate, Undo and EMP">
+    <section id="voltageStrip" class="voltage-strip" aria-label="Stage, Energy Capsule, Rotate, Undo and EMP">
       <div class="voltage-left">
         <div id="stageBadge" class="stage-badge">LVL 1</div>
 
@@ -125,7 +125,7 @@
         <div id="voltageCells" class="voltage-cells" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"></div>
       </div>
 
-      <div class="voltage-tools">
+      <div id="voltageTools" class="voltage-tools">
         <button
           id="rotateBtn"
           class="tool-btn rotate-btn"
@@ -221,6 +221,9 @@
         <button id="rotCancelBtn" class="rot-cancel-btn" type="button" aria-label="Cancel">×</button>
       </div>
     </main>
+
+    <!-- Portrait Phone Bottom Thumb Dock (auto-hosts Rotate / Undo / EMP on <=720px portrait viewports) -->
+    <footer id="mobileToolDock" class="mobile-tool-dock" aria-label="Tactical Tools"></footer>
 
     <!-- Full-Screen Borderless "Live Circuit" Start Screen / Home Screen -->
     <div id="startOverlay" class="overlay start-screen" role="dialog" aria-modal="true" aria-labelledby="startTitle">

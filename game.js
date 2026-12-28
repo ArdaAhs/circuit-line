@@ -2234,6 +2234,9 @@
   const rotAngleLabel = document.getElementById('rotAngleLabel');
   const rotConfirmBtn = document.getElementById('rotConfirmBtn');
   const rotCancelBtn = document.getElementById('rotCancelBtn');
+  const voltageStripEl = document.getElementById('voltageStrip');
+  const voltageToolsEl = document.getElementById('voltageTools');
+  const mobileToolDockEl = document.getElementById('mobileToolDock');
   const voltagePctEl = document.getElementById('voltagePct');
   const voltageTrackEl = document.getElementById('voltageTrack');
   const voltageCellsEl = document.getElementById('voltageCells');
@@ -12478,12 +12481,15 @@
       const maxPreviewCellH = (Math.min(slotH, layout.holdRect.h) - 18) / 5.1;
       layout.trayCellSize = Math.max(10, Math.min(cellSize * 0.56, Math.min(maxPreviewCellW, maxPreviewCellH)));
     } else {
-      const topGap = Math.max(8, Math.min(20, h * 0.025));
-      const bottomGap = Math.max(8, Math.min(18, h * 0.022));
-      const midGap = Math.max(12, Math.min(24, h * 0.03));
+      const isMobileDocked = Boolean(mobileToolDockEl && mobileToolDockEl.classList.contains('is-active'));
+      const topGap = Math.max(6, Math.min(18, h * 0.022));
+      const bottomGap = isMobileDocked
+        ? Math.max(4, Math.min(12, h * 0.014))
+        : Math.max(8, Math.min(18, h * 0.022));
+      const midGap = Math.max(9, Math.min(22, h * 0.026));
 
-      const trayRatio = h < 420 ? 0.25 : 0.21;
-      const trayH = Math.max(66, Math.min(148, Math.floor(h * trayRatio)));
+      const trayRatio = h < 420 ? 0.25 : h < 530 ? 0.22 : 0.21;
+      const trayH = Math.max(64, Math.min(144, Math.floor(h * trayRatio)));
 
       const availBoardH = h - topGap - bottomGap - midGap - trayH;
       const sidePad = Math.max(12, Math.min(28, w * 0.035));
@@ -16008,14 +16014,50 @@
     }
   }
 
+  // Auto-Adapting Responsive Tool Dock (Portrait Phone <=720px -> Bottom Thumb Dock; Wide/Tablet -> Tier 2 Strip)
+  const portraitPhoneMq = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(max-width: 720px) and (orientation: portrait)')
+    : null;
+
+  function isPortraitPhoneViewport() {
+    if (portraitPhoneMq) return portraitPhoneMq.matches;
+    return (window.innerWidth || 0) <= 720 && (window.innerHeight || 0) > (window.innerWidth || 0);
+  }
+
+  function syncResponsiveToolDock() {
+    if (!voltageStripEl || !voltageToolsEl || !mobileToolDockEl) return false;
+    const useBottomDock = isPortraitPhoneViewport();
+    const targetParent = useBottomDock ? mobileToolDockEl : voltageStripEl;
+    let moved = false;
+    if (voltageToolsEl.parentElement !== targetParent) {
+      targetParent.appendChild(voltageToolsEl);
+      moved = true;
+    }
+    mobileToolDockEl.classList.toggle('is-active', useBottomDock);
+    return moved;
+  }
+
   let resizeTimer = null;
   function scheduleResize(delayMs = 50) {
     if (resizeTimer !== null) clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       resizeTimer = null;
-      computeLayout(false);
+      const dockMoved = syncResponsiveToolDock();
+      computeLayout(dockMoved);
       MenuCircuitBg.rebuild(getActiveTheme());
     }, delayMs);
+  }
+
+  if (portraitPhoneMq) {
+    const onMqChange = () => {
+      const dockMoved = syncResponsiveToolDock();
+      computeLayout(dockMoved);
+    };
+    if (typeof portraitPhoneMq.addEventListener === 'function') {
+      portraitPhoneMq.addEventListener('change', onMqChange);
+    } else if (typeof portraitPhoneMq.addListener === 'function') {
+      portraitPhoneMq.addListener(onMqChange);
+    }
   }
 
   window.addEventListener('resize', () => scheduleResize(50));
@@ -16042,6 +16084,7 @@
     saveProfile();
     applyReducedMotion();
     applyTheme(profile.selectedTheme, false);
+    syncResponsiveToolDock();
     computeLayout(true);
     resetGame(true, false);
     applyTranslations();
@@ -16051,6 +16094,7 @@
     }
   } catch {
     applyTheme('cyan', false);
+    syncResponsiveToolDock();
     computeLayout(true);
     resetGame(true, false);
   }
