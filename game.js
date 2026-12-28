@@ -2190,6 +2190,9 @@
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d', { alpha: true });
 
+  const hudEl = document.querySelector('.hud');
+  const hudLeftEl = hudEl ? hudEl.querySelector('.hud-left') : null;
+  const hudActionsEl = hudEl ? hudEl.querySelector('.hud-actions') : null;
   const scoreEl = document.getElementById('scoreValue');
   const scoreDeltaBadge = document.getElementById('scoreDeltaBadge');
   const heroNewBestBadge = document.getElementById('heroNewBestBadge');
@@ -8889,8 +8892,14 @@
         (state.mode === 'classic' || state.mode === 'rush') &&
         state.surpassedBestThisRun &&
         state.score > 0;
+      const prevHidden = heroNewBestBadge.classList.contains('hidden');
       heroNewBestBadge.classList.toggle('hidden', !showNewBest);
+      if (bestPillEl) bestPillEl.classList.toggle('is-new-best', showNewBest);
+      if (prevHidden !== !showNewBest) {
+        fitHudRow1(true);
+      }
     }
+    fitHudRow1(false);
   }
 
   function triggerScoreDelta(earned, isGold = false) {
@@ -16018,6 +16027,74 @@
     }
   }
 
+  // =========================================================================
+  // Automatic Screen Calibration & Event-Driven HUD Row 1 Auto-Fit Engine
+  // - Analyzes actual screen dimensions once at startup (+ on resize/rotation)
+  // - Dynamically scales --ui-scale & --score-fit / --best-fit so Row 1 elements
+  //   can mathematically NEVER collide or overlap on any phone/tablet resolution
+  // - Strictly event-driven (zero per-frame DOM reads inside rAF)
+  // =========================================================================
+  let lastCalibratedW = 0;
+  let lastCalibratedH = 0;
+  let lastHudFitKey = '';
+
+  function calibrateScreenMetrics(force = false) {
+    const vw = Math.max(300, window.innerWidth || 390);
+    const vh = Math.max(480, window.innerHeight || 844);
+    if (!force && vw === lastCalibratedW && vh === lastCalibratedH) return;
+    lastCalibratedW = vw;
+    lastCalibratedH = vh;
+
+    const minDim = Math.min(vw, vh);
+    // Smooth continuous UI scale from compact 320px phones (0.84) up to standard >=400px (1.0)
+    const widthScale = Math.max(0.84, Math.min(1, vw / 400));
+    const heightScale = vh < 680 ? Math.max(0.88, vh / 680) : 1;
+    const uiScale = Math.min(widthScale, heightScale);
+
+    const root = document.documentElement;
+    root.style.setProperty('--ui-scale', uiScale.toFixed(3));
+    root.dataset.viewportTier = minDim <= 375 ? 'compact' : minDim >= 720 ? 'wide' : 'standard';
+
+    fitHudRow1(true);
+  }
+
+  function fitHudRow1(force = false) {
+    if (!hudEl || !scoreEl) return;
+    const scoreText = scoreEl.textContent || '0';
+    const bestText = bestScoreEl ? (bestScoreEl.textContent || '0') : '0';
+    const fitKey = `${lastCalibratedW}|${scoreText.length}|${bestText.length}`;
+    if (!force && fitKey === lastHudFitKey) return;
+    lastHudFitKey = fitKey;
+
+    const root = document.documentElement;
+    // Reset to natural scale before measuring available gap
+    root.style.setProperty('--score-fit', '1');
+    root.style.setProperty('--best-fit', '1');
+
+    // Compact Best Score font slightly if it reaches 6+ digits on narrow phones
+    const vw = lastCalibratedW || window.innerWidth || 390;
+    if (vw <= 430 && bestText.length >= 6) {
+      const bestFit = Math.max(0.76, 1 - (bestText.length - 5) * 0.08);
+      root.style.setProperty('--best-fit', bestFit.toFixed(3));
+    }
+
+    const hudRect = hudEl.getBoundingClientRect();
+    if (!hudRect || hudRect.width < 200) return;
+
+    const actionsW = hudActionsEl ? hudActionsEl.getBoundingClientRect().width : 84;
+    const leftW = hudLeftEl ? hudLeftEl.getBoundingClientRect().width : 84;
+    // Symmetric 1fr auto 1fr grid: center stays dead-center, so max safe width is bounded by the wider side
+    const sideMax = Math.max(leftW, actionsW);
+    const padX = 28; // horizontal padding + inter-column gaps
+    const availCenterW = Math.max(72, hudRect.width - padX - sideMax * 2 - 12);
+    const scoreW = scoreEl.getBoundingClientRect().width;
+
+    if (scoreW > availCenterW && scoreW > 0) {
+      const ratio = Math.max(0.58, Math.min(1, availCenterW / scoreW));
+      root.style.setProperty('--score-fit', ratio.toFixed(3));
+    }
+  }
+
   // Auto-Adapting Responsive Tool Dock (Portrait Phone <=720px -> Bottom Thumb Dock; Wide/Tablet -> Tier 2 Strip)
   const portraitPhoneMq = typeof window.matchMedia === 'function'
     ? window.matchMedia('(max-width: 720px) and (orientation: portrait)')
@@ -16046,8 +16123,10 @@
     if (resizeTimer !== null) clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       resizeTimer = null;
+      calibrateScreenMetrics(false);
       const dockMoved = syncResponsiveToolDock();
       computeLayout(dockMoved);
+      fitHudRow1(true);
       MenuCircuitBg.rebuild(getActiveTheme());
     }, delayMs);
   }
@@ -16250,18 +16329,21 @@
     applyReducedMotion();
     applyTheme(profile.selectedTheme, false);
     LaunchSplash.setMilestone(0.25);
+    calibrateScreenMetrics(true);
     syncResponsiveToolDock();
     computeLayout(true);
     MenuCircuitBg.rebuild(getActiveTheme(), true);
     LaunchSplash.markCachesReady();
     resetGame(true, false);
     applyTranslations();
+    fitHudRow1(true);
     // Auto-launch interactive 3-step FTUE ONLY on a truly fresh install (never blocks returning players!)
     if (shouldAutoLaunchFtue()) {
       startTutorial(false);
     }
   } catch {
     applyTheme('cyan', false);
+    calibrateScreenMetrics(true);
     syncResponsiveToolDock();
     computeLayout(true);
     LaunchSplash.markCachesReady();

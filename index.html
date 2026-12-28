@@ -201,17 +201,18 @@
 
       <div class="hud-center" aria-label="Live Score">
         <div class="hero-score-value-wrap">
+          <span id="scoreValue" class="hero-score-value">0</span>
+          <span id="scoreDeltaBadge" class="score-delta-badge" aria-hidden="true">+0</span>
+        </div>
+
+        <div class="hero-context-pills">
           <span id="heroNewBestBadge" class="hero-new-best-badge hidden" aria-live="polite">
             <svg class="crown-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 2h14v2H5v-2z" />
             </svg>
             <span data-i18n="newBestChip">NEW BEST</span>
           </span>
-          <span id="scoreValue" class="hero-score-value">0</span>
-          <span id="scoreDeltaBadge" class="score-delta-badge" aria-hidden="true">+0</span>
-        </div>
 
-        <div class="hero-context-pills">
           <div id="rushTimerPill" class="hero-timer-pill timer-pill hidden" aria-label="Rush Countdown Timer">
             <svg class="hero-timer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="13" r="8" />

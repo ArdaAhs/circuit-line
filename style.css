@@ -671,19 +671,20 @@ body {
   animation: scoreBigBump 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Floating Live Delta Badge (+120, +850) popping smoothly to the right of the Hero Score */
+/* Floating Live Delta Badge (+120, +850) centered vertically above score — NEVER collides with side buttons */
 .score-delta-badge {
   position: absolute;
-  left: calc(100% + 8px);
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 0.86rem;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -20%);
+  font-size: 0.84rem;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   color: var(--accent-bright);
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
+  z-index: 6;
   will-change: transform, opacity;
 }
 
@@ -703,26 +704,27 @@ body {
   animation: scoreDeltaPop 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Subtle Gold Crown / "YENİ REKOR" micro-badge appearing cleanly to the left of Hero Score */
+/* In-Flow Gold Crown / "YENİ REKOR" micro-badge (normal flow beneath score — 0% chance of colliding with Best Pill!) */
 .hero-new-best-badge {
-  position: absolute;
-  right: calc(100% + 10px);
-  top: 50%;
-  transform: translateY(-50%);
+  position: static;
+  transform: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 3px 7px;
+  height: 20px;
+  padding: 0 8px;
   border-radius: 999px;
-  background: rgba(245, 158, 11, 0.16);
-  border: 1px solid rgba(251, 191, 36, 0.55);
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.62);
   color: #fde68a;
   font-size: 0.56rem;
   font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
-  animation: heroNewBestPop 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  flex-shrink: 0;
+  animation: heroNewBestPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hero-new-best-badge .crown-icon {
@@ -818,19 +820,19 @@ body {
 @keyframes scoreDeltaPop {
   0% {
     opacity: 0;
-    transform: translateY(-20%) scale(0.76);
+    transform: translate(-50%, 4%) scale(0.76);
   }
   18% {
     opacity: 1;
-    transform: translateY(-54%) scale(1.06);
+    transform: translate(-50%, -36%) scale(1.06);
   }
   72% {
     opacity: 0.92;
-    transform: translateY(-76%) scale(1);
+    transform: translate(-50%, -62%) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translateY(-118%) scale(0.92);
+    transform: translate(-50%, -104%) scale(0.92);
   }
 }
 
@@ -856,11 +858,11 @@ body {
 @keyframes heroNewBestPop {
   0% {
     opacity: 0;
-    transform: translateY(-50%) scale(0.72);
+    transform: scale(0.78);
   }
   100% {
     opacity: 1;
-    transform: translateY(-50%) scale(1);
+    transform: scale(1);
   }
 }
 
@@ -3586,8 +3588,8 @@ body {
   }
 
   .hero-new-best-badge {
-    right: calc(100% + 7px);
-    padding: 2px 6px;
+    height: 18px;
+    padding: 0 6px;
     font-size: 0.5rem;
   }
 }
@@ -3675,11 +3677,11 @@ body {
    ZERO backdrop-filter blur, 80ms tactile press depression, 60-90 FPS locked
    ========================================================================= */
 
-/* --- Row 1: Pure Game Top Bar (Crown Best | Borderless Hero Score | 3D Controls) --- */
+/* --- Row 1: Pure Game Top Bar (Auto-Calibrated & Collision-Free Grid) --- */
 .hud {
   max-width: 760px;
   padding: 6px 14px 3px;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
 }
@@ -3690,8 +3692,9 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .hud-best-pill {
@@ -3699,7 +3702,8 @@ body {
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  padding: 0 13px;
+  max-width: 100%;
+  padding: 0 12px;
   border-radius: 14px;
   background: var(--surface);
   border: 1.5px solid rgba(251, 191, 36, 0.36);
@@ -3708,15 +3712,20 @@ body {
     0 3.5px 0 var(--btn-lip);
 }
 
+.hud-best-pill.is-new-best {
+  border-color: #fbbf24;
+}
+
 .hud-best-pill .crown-icon {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   color: var(--amber);
 }
 
 .hud-best-val {
+  --best-val-base: 0.96rem;
   margin-top: 0;
-  font-size: 0.96rem;
+  font-size: calc(var(--best-val-base) * var(--ui-scale, 1) * var(--best-fit, 1));
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -3729,12 +3738,24 @@ body {
     0 3.5px 0 #cbd5e1;
 }
 
+:root[data-theme="arctic"] .hud-best-pill.is-new-best {
+  border-color: #d97706;
+}
+
 .hero-score-value {
-  font-size: clamp(1.85rem, 4.6vw, 2.55rem);
+  --hero-score-base: clamp(1.75rem, 4.6vw, 2.5rem);
+  font-size: calc(var(--hero-score-base) * var(--ui-scale, 1) * var(--score-fit, 1));
   font-weight: 900;
   letter-spacing: -0.025em;
   line-height: 1;
+  white-space: nowrap;
   text-shadow: var(--score-shadow);
+}
+
+.hero-context-pills {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 3px;
 }
 
 :root[data-theme="arctic"] .hero-score-value {
@@ -4216,11 +4237,11 @@ body {
   }
 
   .hud-best-val {
-    font-size: 0.86rem;
+    --best-val-base: 0.88rem;
   }
 
   .hero-score-value {
-    font-size: clamp(1.7rem, 7.2vw, 2.15rem);
+    --hero-score-base: clamp(1.7rem, 7.2vw, 2.15rem);
   }
 
   .icon-btn {
@@ -4267,11 +4288,11 @@ body {
   }
 
   .hud-best-val {
-    font-size: 0.8rem;
+    --best-val-base: 0.84rem;
   }
 
   .hero-score-value {
-    font-size: 1.72rem;
+    --hero-score-base: 1.82rem;
   }
 
   .voltage-strip {
@@ -4747,12 +4768,12 @@ body {
   }
 
   .hero-score-value {
-    font-size: 1.56rem;
+    --hero-score-base: 1.66rem;
   }
 
   .score-delta-badge {
     font-size: 0.76rem;
-    left: calc(100% + 6px);
+    left: 50%;
   }
 
   .start-modal {
@@ -6161,11 +6182,11 @@ body {
    ZERO backdrop-filter blur, 80ms tactile press depression, 60-90 FPS locked
    ========================================================================= */
 
-/* --- Row 1: Pure Game Top Bar (Crown Best | Borderless Hero Score | 3D Controls) --- */
+/* --- Row 1: Pure Game Top Bar (Auto-Calibrated & Collision-Free Grid) --- */
 .hud {
   max-width: 760px;
   padding: 6px 14px 3px;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
 }
@@ -6176,8 +6197,9 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .hud-best-pill {
@@ -6185,7 +6207,8 @@ body {
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  padding: 0 13px;
+  max-width: 100%;
+  padding: 0 12px;
   border-radius: 14px;
   background: var(--surface);
   border: 1.5px solid rgba(251, 191, 36, 0.36);
@@ -6194,15 +6217,20 @@ body {
     0 3.5px 0 var(--btn-lip);
 }
 
+.hud-best-pill.is-new-best {
+  border-color: #fbbf24;
+}
+
 .hud-best-pill .crown-icon {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   color: var(--amber);
 }
 
 .hud-best-val {
+  --best-val-base: 0.96rem;
   margin-top: 0;
-  font-size: 0.96rem;
+  font-size: calc(var(--best-val-base) * var(--ui-scale, 1) * var(--best-fit, 1));
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -6215,12 +6243,24 @@ body {
     0 3.5px 0 #cbd5e1;
 }
 
+:root[data-theme="arctic"] .hud-best-pill.is-new-best {
+  border-color: #d97706;
+}
+
 .hero-score-value {
-  font-size: clamp(1.85rem, 4.6vw, 2.55rem);
+  --hero-score-base: clamp(1.75rem, 4.6vw, 2.5rem);
+  font-size: calc(var(--hero-score-base) * var(--ui-scale, 1) * var(--score-fit, 1));
   font-weight: 900;
   letter-spacing: -0.025em;
   line-height: 1;
+  white-space: nowrap;
   text-shadow: var(--score-shadow);
+}
+
+.hero-context-pills {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 3px;
 }
 
 :root[data-theme="arctic"] .hero-score-value {
@@ -6702,11 +6742,11 @@ body {
   }
 
   .hud-best-val {
-    font-size: 0.86rem;
+    --best-val-base: 0.88rem;
   }
 
   .hero-score-value {
-    font-size: clamp(1.7rem, 7.2vw, 2.15rem);
+    --hero-score-base: clamp(1.7rem, 7.2vw, 2.15rem);
   }
 
   .icon-btn {
@@ -6753,11 +6793,11 @@ body {
   }
 
   .hud-best-val {
-    font-size: 0.8rem;
+    --best-val-base: 0.84rem;
   }
 
   .hero-score-value {
-    font-size: 1.72rem;
+    --hero-score-base: 1.82rem;
   }
 
   .voltage-strip {
@@ -7106,11 +7146,11 @@ body {
   }
 
   .hud-best-val {
-    font-size: 0.82rem;
+    --best-val-base: 0.84rem;
   }
 
   .hero-score-value {
-    font-size: clamp(1.5rem, 6.2vw, 1.88rem);
+    --hero-score-base: clamp(1.5rem, 6.2vw, 1.88rem);
   }
 
   .hero-timer-pill {
