@@ -4810,26 +4810,30 @@
     // =========================================================================
     // Ultra-soft recessed tabletop pad mat (zero harsh 1px HTML card outline)
     roundRectPath(g, trayX, trayY, trayW, trayH, 22);
-    g.fillStyle = theme.isLight ? 'rgba(203, 213, 225, 0.34)' : 'rgba(2, 6, 23, 0.28)';
+    g.fillStyle = theme.isLight ? 'rgba(203, 213, 225, 0.38)' : 'rgba(2, 6, 23, 0.34)';
     g.fill();
 
-    // 3 gentle borderless soft-well pads for the draggable pieces
-    const padFill = theme.isLight ? 'rgba(255, 255, 255, 0.62)' : 'rgba(255, 255, 255, 0.032)';
-    const padShadow = theme.isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(2, 6, 23, 0.24)';
+    // 3 gentle tactile soft-well pads for the draggable pieces (crisp legibility on phones & tablets)
+    const padFill = theme.isLight ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 255, 255, 0.055)';
+    const padBorder = theme.isLight ? 'rgba(148, 163, 184, 0.34)' : 'rgba(255, 255, 255, 0.09)';
+    const padShadow = theme.isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(2, 6, 23, 0.28)';
     for (let i = 0; i < TRAY_SLOTS; i++) {
       const sr = layout.slotRects[i];
       if (!sr) continue;
-      const insetX = Math.max(5, sr.w * 0.07);
-      const insetY = Math.max(5, sr.h * 0.07);
+      const insetX = Math.max(4, Math.min(8, sr.w * 0.055));
+      const insetY = Math.max(4, Math.min(8, sr.h * 0.055));
       const wx = sr.x + insetX;
       const wy = sr.y + insetY;
       const ww = Math.max(12, sr.w - insetX * 2);
       const wh = Math.max(12, sr.h - insetY * 2);
-      const wr = Math.min(16, Math.min(ww, wh) * 0.22);
+      const wr = Math.min(18, Math.min(ww, wh) * 0.2);
 
       roundRectPath(g, wx, wy, ww, wh, wr);
       g.fillStyle = padFill;
       g.fill();
+      g.strokeStyle = padBorder;
+      g.lineWidth = 1.1;
+      g.stroke();
 
       // Subtle inner top bevel so each slot feels like a gently molded tray well
       g.save();
@@ -12426,14 +12430,17 @@
     layout.cachedCols = state.gridCols;
 
     const isTabletLandscape = w >= 740 && w > h * 1.18;
+    const isTabletPortrait = !isTabletLandscape && w >= 600 && h >= 740;
+    const isMiniPool = state.gridCols <= 5 && state.gridRows <= 5;
+    const previewDiv = isMiniPool ? 3.15 : 3.55;
     layout.isSideTray = isTabletLandscape;
 
     if (isTabletLandscape) {
-      // Tablet / Wide Landscape (e.g., Samsung Galaxy Tab S9 FE+): Large centered-left board + side-docked vertical tray & Hold
-      const vPad = Math.max(12, Math.min(26, h * 0.03));
-      const hPad = Math.max(18, Math.min(38, w * 0.032));
-      const sideGap = Math.max(18, Math.min(34, w * 0.028));
-      const sideTrayW = Math.max(126, Math.min(186, Math.floor(w * 0.2)));
+      // Tablet / Wide Landscape (e.g., Samsung Galaxy Tab S9 FE+): Balanced large board + generous right-side 4-card tray
+      const vPad = Math.max(12, Math.min(24, h * 0.028));
+      const hPad = Math.max(18, Math.min(36, w * 0.03));
+      const sideGap = Math.max(20, Math.min(38, w * 0.03));
+      const sideTrayW = Math.max(164, Math.min(248, Math.floor(w * 0.235)));
 
       const availBoardW = w - hPad * 2 - sideGap - sideTrayW;
       const availBoardH = h - vPad * 2;
@@ -12459,13 +12466,13 @@
       layout.boardY = Math.max(vPad + termClearance, Math.floor((h - boardH) * 0.5));
 
       layout.trayW = sideTrayW;
-      layout.trayH = Math.min(h - vPad * 2, Math.max(boardH + boardPad * 2, 340));
+      layout.trayH = Math.min(h - vPad * 2, Math.max(boardH + boardPad * 2 + 12, Math.floor(h * 0.78)));
       layout.trayX = layout.boardX + boardW + termClearance + sideGap;
       layout.trayY = Math.max(vPad, Math.floor((h - layout.trayH) * 0.5));
 
-      // Split vertical side tray cleanly: top 3 piece slots (74%) + bottom Hold buffer slot (26%)
+      // Split vertical side tray cleanly: top 3 piece slots (75%) + bottom Hold buffer slot (25%)
       const holdPad = 6;
-      const holdH = Math.max(76, Math.floor(layout.trayH * 0.25));
+      const holdH = Math.max(88, Math.floor(layout.trayH * 0.25));
       const slotsAreaH = layout.trayH - holdH - holdPad;
       const slotH = slotsAreaH / TRAY_SLOTS;
 
@@ -12487,22 +12494,30 @@
         w: layout.trayW - holdPad * 2,
         h: holdH - holdPad + 2,
         cx: layout.trayX + layout.trayW * 0.5,
-        cy: layout.trayY + slotsAreaH + 2 + (holdH - holdPad + 2) * 0.5 + 4,
+        cy: layout.trayY + slotsAreaH + 2 + (holdH - holdPad + 2) * 0.5 + 5,
       };
 
-      const maxPreviewCellW = (layout.trayW - 22) / 5.1;
-      const maxPreviewCellH = (Math.min(slotH, layout.holdRect.h) - 18) / 5.1;
-      layout.trayCellSize = Math.max(10, Math.min(cellSize * 0.56, Math.min(maxPreviewCellW, maxPreviewCellH)));
+      const maxPreviewCellW = (layout.trayW - 26) / previewDiv;
+      const maxPreviewCellH = (Math.min(slotH, layout.holdRect.h) - 22) / previewDiv;
+      layout.trayCellSize = Math.max(14, Math.min(cellSize * 0.56, Math.min(maxPreviewCellW, maxPreviewCellH)));
     } else {
       const isMobileDocked = Boolean(mobileToolDockEl && mobileToolDockEl.classList.contains('is-active'));
-      const topGap = Math.max(6, Math.min(18, h * 0.022));
+      const topGap = isTabletPortrait
+        ? Math.max(12, Math.min(26, h * 0.024))
+        : Math.max(6, Math.min(18, h * 0.022));
       const bottomGap = isMobileDocked
         ? Math.max(4, Math.min(12, h * 0.014))
-        : Math.max(8, Math.min(18, h * 0.022));
-      const midGap = Math.max(9, Math.min(22, h * 0.026));
+        : isTabletPortrait
+          ? Math.max(14, Math.min(28, h * 0.026))
+          : Math.max(8, Math.min(18, h * 0.022));
+      const midGap = isTabletPortrait
+        ? Math.max(18, Math.min(34, h * 0.032))
+        : Math.max(9, Math.min(22, h * 0.026));
 
-      const trayRatio = h < 420 ? 0.25 : h < 530 ? 0.22 : 0.21;
-      const trayH = Math.max(64, Math.min(144, Math.floor(h * trayRatio)));
+      const trayRatio = isTabletPortrait ? 0.175 : h < 420 ? 0.25 : h < 530 ? 0.22 : 0.21;
+      const trayH = isTabletPortrait
+        ? Math.max(150, Math.min(198, Math.floor(h * trayRatio)))
+        : Math.max(66, Math.min(148, Math.floor(h * trayRatio)));
 
       const availBoardH = h - topGap - bottomGap - midGap - trayH;
       const sidePad = Math.max(12, Math.min(28, w * 0.035));
@@ -12511,7 +12526,7 @@
       // Square cells sized cleanly for ANY gridCols x gridRows with 4-edge terminal clearance
       const maxCellByW = availBoardW / (state.gridCols + 1.75);
       const maxCellByH = availBoardH / (state.gridRows + 1.55);
-      const cellSize = Math.max(16, Math.min(72, Math.floor(Math.min(maxCellByW, maxCellByH))));
+      const cellSize = Math.max(16, Math.min(isTabletPortrait ? 78 : 72, Math.floor(Math.min(maxCellByW, maxCellByH))));
 
       const boardW = cellSize * state.gridCols;
       const boardH = cellSize * state.gridRows;
@@ -12520,7 +12535,7 @@
       const termClearance = Math.ceil(boardPad + termRadius * 1.45);
 
       const totalContentH = boardH + termClearance * 2 + midGap + trayH;
-      const startY = Math.max(topGap, Math.floor((h - totalContentH) * 0.45));
+      const startY = Math.max(topGap, Math.floor((h - totalContentH) * (isTabletPortrait ? 0.46 : 0.45)));
 
       layout.cellSize = cellSize;
       layout.boardW = boardW;
@@ -12530,7 +12545,9 @@
       layout.boardX = Math.floor((w - boardW) * 0.5);
       layout.boardY = startY + termClearance;
 
-      const desiredTrayW = Math.min(w - 20, Math.max(Math.max(boardW, 280) + boardPad * 2 + 24, Math.min(540, w * 0.92)));
+      const desiredTrayW = isTabletPortrait
+        ? Math.min(w - 40, Math.max(boardW + boardPad * 2 + 48, Math.min(700, w * 0.88)))
+        : Math.min(w - 16, Math.max(Math.max(boardW, 280) + boardPad * 2 + 24, Math.min(540, w * 0.94)));
       layout.trayW = Math.floor(desiredTrayW);
       layout.trayH = trayH;
       layout.trayX = Math.floor((w - layout.trayW) * 0.5);
@@ -12542,7 +12559,7 @@
 
       // Split tray cleanly into 3 piece slots (left 76%) + 1 Hold buffer slot (right 24%)
       const holdPad = 6;
-      const holdW = Math.max(66, Math.floor(layout.trayW * 0.24));
+      const holdW = Math.max(68, Math.floor(layout.trayW * 0.24));
       const slotsAreaW = layout.trayW - holdW - holdPad;
       const slotW = slotsAreaW / TRAY_SLOTS;
 
@@ -12564,13 +12581,14 @@
         w: holdW - holdPad + 2,
         h: layout.trayH - holdPad * 2,
         cx: layout.trayX + slotsAreaW + 2 + (holdW - holdPad + 2) * 0.5,
-        cy: layout.trayY + layout.trayH * 0.5 + 5,
+        cy: layout.trayY + layout.trayH * 0.5 + 6,
       };
 
       const minSlotDimW = Math.min(slotW, layout.holdRect.w);
-      const maxPreviewCellW = (minSlotDimW - 14) / 5.2;
-      const maxPreviewCellH = (layout.trayH - 22) / 5.2;
-      layout.trayCellSize = Math.max(9, Math.min(cellSize * 0.6, Math.min(maxPreviewCellW, maxPreviewCellH)));
+      const maxPreviewCellW = (minSlotDimW - 14) / previewDiv;
+      const maxPreviewCellH = (layout.trayH - 22) / previewDiv;
+      const cellCap = isTabletPortrait ? 0.58 : 0.64;
+      layout.trayCellSize = Math.max(12, Math.min(cellSize * cellCap, Math.min(maxPreviewCellW, maxPreviewCellH)));
     }
 
     rebuildAllCaches();
@@ -12812,7 +12830,7 @@
       jellySquish: !profile.settings.reducedMotion && getActiveSkinId() === 'jelly' ? 0.16 : 0,
       jellyVel: 0,
       plasmaAge: 0,
-      cellSize: layout.trayCellSize,
+      cellSize: getSlotPieceCellSize(piece, slot, slotIndex === 'hold'),
       snapRow: -1,
       snapCol: -1,
       isValidSnap: false,
@@ -12932,7 +12950,7 @@
         fromCellSize: drag.cellSize,
         toX: slot.cx,
         toY: slot.cy,
-        toCellSize: layout.trayCellSize,
+        toCellSize: getSlotPieceCellSize(drag.piece, slot, drag.slotIndex === 'hold'),
         life: 0,
         duration: 0.18,
       });
@@ -12967,7 +12985,7 @@
           fromCellSize: drag.cellSize,
           toX: slot.cx,
           toY: slot.cy,
-          toCellSize: layout.trayCellSize,
+          toCellSize: getSlotPieceCellSize(drag.piece, slot, drag.slotIndex === 'hold'),
           life: 0,
           duration: 0.16,
         });
@@ -15355,6 +15373,20 @@
     ctx.restore();
   }
 
+  // Uniform Tray Cell Scale + Overflow-Clamp ONLY for oversized 4-5 cell pieces (keeps 1x1, L, 2x2, 3x3 100% consistent!)
+  function getSlotPieceCellSize(piece, slot, isHold = false) {
+    const base = layout.trayCellSize;
+    if (!piece || !slot) return base;
+    const padX = Math.max(10, slot.w * 0.12);
+    const padY = isHold ? Math.max(22, slot.h * 0.22) : Math.max(10, slot.h * 0.12);
+    const maxW = Math.max(16, slot.w - padX * 2);
+    const maxH = Math.max(16, slot.h - padY * 2);
+    const cols = Math.max(1, piece.cols || (piece.shape && piece.shape[0] ? piece.shape[0].length : 1));
+    const rows = Math.max(1, piece.rows || (piece.shape ? piece.shape.length : 1));
+    const fitCap = Math.min(maxW / cols, maxH / rows);
+    return Math.max(9, Math.min(base, fitCap));
+  }
+
   function drawTrayPieces(theme) {
     const { slotRects, holdRect, trayCellSize } = layout;
     const rotPulse = state.rotateMode ? 0.45 + 0.45 * Math.sin(state.time * 7.5) : 0;
@@ -15462,6 +15494,7 @@
       if (isReturning) continue;
 
       const slot = slotRects[i];
+      const slotCellSize = getSlotPieceCellSize(piece, slot, false);
       const isSelectedForRotate = state.rotateMode && state.rotateSelectedSlot === i && Boolean(state.rotatePreviewPiece);
       const isRotatable = state.rotateMode && !isShapeSymmetric(piece.shape);
 
@@ -15473,19 +15506,20 @@
         ctx.lineWidth = 2.4;
         ctx.stroke();
 
+        const prev = state.rotatePreviewPiece;
+        const rotCellSize = Math.min(slotCellSize, getSlotPieceCellSize(prev, slot, false));
         // Faint ghost of original orientation behind the live rotated preview
         drawShapeGhostSilhouette(
           piece.shape,
           slot.cx,
           slot.cy,
-          trayCellSize,
+          rotCellSize,
           `rgba(${theme.accentRgb}, 0.36)`,
           `rgba(${theme.accentRgb}, 0.06)`,
           true
         );
 
-        const prev = state.rotatePreviewPiece;
-        drawPieceCentered(prev, slot.cx, slot.cy, trayCellSize, prev.canFit ? 1 : 0.58, true, false);
+        drawPieceCentered(prev, slot.cx, slot.cy, rotCellSize, prev.canFit ? 1 : 0.58, true, false);
 
         // Crisp fit dot in top-right corner of selected slot
         if (prev.canFit) {
@@ -15507,11 +15541,12 @@
 
         // Immediate ghost preview showing where a 90° CW rotation goes
         if (piece._rotGhostShape) {
+          const ghostCellSize = Math.min(slotCellSize, getSlotPieceCellSize({ shape: piece._rotGhostShape }, slot, false));
           drawShapeGhostSilhouette(
             piece._rotGhostShape,
             slot.cx,
             slot.cy,
-            trayCellSize,
+            ghostCellSize,
             `rgba(${theme.accentRgb}, ${0.38 + rotPulse * 0.32})`,
             `rgba(${theme.accentRgb}, 0.08)`,
             true
@@ -15530,7 +15565,7 @@
             : piece.canFit
               ? 1
               : 0.34;
-      drawPieceCentered(piece, slot.cx, slot.cy, trayCellSize * scale, alpha, true, false);
+      drawPieceCentered(piece, slot.cx, slot.cy, slotCellSize * scale, alpha, true, false);
     }
 
     // Draw Held piece inside Hold slot
@@ -15541,6 +15576,7 @@
         if (state.returning[k].slotIndex === 'hold') { isReturning = true; break; }
       }
       if (!beingDragged && !isReturning) {
+        const holdCellSize = getSlotPieceCellSize(state.holdPiece, holdRect, true);
         const isSelectedForRotate =
           state.rotateMode && state.rotateSelectedSlot === 'hold' && Boolean(state.rotatePreviewPiece);
         const isRotatable = state.rotateMode && !isShapeSymmetric(state.holdPiece.shape);
@@ -15553,17 +15589,18 @@
           ctx.lineWidth = 2.4;
           ctx.stroke();
 
+          const prev = state.rotatePreviewPiece;
+          const rotHoldCellSize = Math.min(holdCellSize, getSlotPieceCellSize(prev, holdRect, true));
           drawShapeGhostSilhouette(
             state.holdPiece.shape,
             holdRect.cx,
             holdRect.cy,
-            trayCellSize,
+            rotHoldCellSize,
             `rgba(${theme.accentRgb}, 0.36)`,
             `rgba(${theme.accentRgb}, 0.06)`,
             true
           );
-          const prev = state.rotatePreviewPiece;
-          drawPieceCentered(prev, holdRect.cx, holdRect.cy, trayCellSize, prev.canFit ? 1 : 0.58, true, false);
+          drawPieceCentered(prev, holdRect.cx, holdRect.cy, rotHoldCellSize, prev.canFit ? 1 : 0.58, true, false);
         } else {
           if (isRotatable) {
             roundRectPath(ctx, holdRect.x + 2, holdRect.y + 2, holdRect.w - 4, holdRect.h - 4, 11);
@@ -15571,11 +15608,12 @@
             ctx.lineWidth = 2;
             ctx.stroke();
             if (state.holdPiece._rotGhostShape) {
+              const ghostHoldCellSize = Math.min(holdCellSize, getSlotPieceCellSize({ shape: state.holdPiece._rotGhostShape }, holdRect, true));
               drawShapeGhostSilhouette(
                 state.holdPiece._rotGhostShape,
                 holdRect.cx,
                 holdRect.cy,
-                trayCellSize,
+                ghostHoldCellSize,
                 `rgba(${theme.accentRgb}, ${0.38 + rotPulse * 0.32})`,
                 `rgba(${theme.accentRgb}, 0.08)`,
                 true
@@ -15593,7 +15631,7 @@
                 : state.holdPiece.canFit
                   ? 1
                   : 0.34;
-          drawPieceCentered(state.holdPiece, holdRect.cx, holdRect.cy, trayCellSize * scale, alpha, true, false);
+          drawPieceCentered(state.holdPiece, holdRect.cx, holdRect.cy, holdCellSize * scale, alpha, true, false);
         }
       }
     }
