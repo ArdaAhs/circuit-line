@@ -1059,29 +1059,83 @@ body {
 }
 
 .obj-chip {
-  height: 24px;
-  padding: 0 8px;
+  height: 25px;
+  padding: 0 9px;
   border-radius: 999px;
   background: var(--surface);
-  border: 1px solid var(--border-subtle);
+  border: 1.5px solid var(--border-subtle);
   color: var(--text-primary);
-  font-size: 0.66rem;
+  font-size: 0.67rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   white-space: nowrap;
+  box-shadow: inset 0 1px 0 var(--surface-highlight), 0 2px 0 var(--btn-lip);
+  transition: transform 200ms var(--ease-spring), border-color 180ms ease, background-color 180ms ease;
+}
+
+.obj-chip-icon {
+  font-size: 0.76rem;
+  line-height: 1;
+}
+
+.obj-chip-label {
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+}
+
+.obj-chip-val {
+  font-size: 0.69rem;
+  font-weight: 900;
+  color: var(--accent-bright);
+}
+
+:root[data-theme="arctic"] .obj-chip-val {
+  color: var(--accent);
 }
 
 .obj-chip.done {
   border-color: #10b981;
-  background: rgba(16, 185, 129, 0.2);
+  background: rgba(16, 185, 129, 0.22);
   color: #6ee7b7;
 }
 
-:root[data-theme="arctic"] .obj-chip.done {
+.obj-chip.done .obj-chip-label,
+.obj-chip.done .obj-chip-val {
+  color: #6ee7b7;
+}
+
+:root[data-theme="arctic"] .obj-chip.done,
+:root[data-theme="arctic"] .obj-chip.done .obj-chip-label,
+:root[data-theme="arctic"] .obj-chip.done .obj-chip-val {
   color: #065f46;
+}
+
+.obj-chip.just-done {
+  animation: objChipCompletePop 380ms var(--ease-spring);
+}
+
+@keyframes objChipCompletePop {
+  0% { transform: scale(0.86); }
+  55% { transform: scale(1.13); }
+  100% { transform: scale(1); }
+}
+
+.level-title-header.is-boss {
+  color: #fbbf24;
+}
+
+:root[data-theme="arctic"] .level-title-header.is-boss {
+  color: #b45309;
+}
+
+.level-title-header.is-boss::before,
+.level-title-header.is-boss::after {
+  background: #fbbf24;
 }
 
 .voltage-wrap {
@@ -2852,6 +2906,7 @@ body {
 }
 
 .level-card {
+  position: relative;
   height: 56px;
   padding: 5px 2px;
   border-radius: 12px;
@@ -2866,6 +2921,30 @@ body {
   cursor: pointer;
   touch-action: manipulation;
   transition: transform 120ms ease, border-color 140ms ease;
+}
+
+.level-card.is-boss {
+  border-color: rgba(251, 191, 36, 0.56);
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.12) 0%, var(--surface-card) 100%);
+}
+
+.level-card-boss-tag {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 0.55rem;
+  line-height: 1;
+  color: #fbbf24;
+  pointer-events: none;
+}
+
+:root[data-theme="arctic"] .level-card.is-boss {
+  border-color: rgba(217, 119, 6, 0.55);
+  background: linear-gradient(180deg, rgba(254, 243, 199, 0.75) 0%, #ffffff 100%);
+}
+
+:root[data-theme="arctic"] .level-card-boss-tag {
+  color: #b45309;
 }
 
 .level-card.current {

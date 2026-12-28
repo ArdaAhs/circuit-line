@@ -72,6 +72,24 @@
       diffKey: 'grid_5x5_diff',
       miniPoolOnly: true,
     },
+    '6x6': {
+      id: '6x6',
+      cols: 6,
+      rows: 6,
+      dimLabel: '6×6',
+      nameKey: 'grid_5x5_name',
+      diffKey: 'grid_5x5_diff',
+      miniPoolOnly: true,
+    },
+    '7x7': {
+      id: '7x7',
+      cols: 7,
+      rows: 7,
+      dimLabel: '7×7',
+      nameKey: 'grid_8x8_name',
+      diffKey: 'grid_8x8_diff',
+      miniPoolOnly: false,
+    },
     '6x8': {
       id: '6x8',
       cols: 6,
@@ -198,11 +216,34 @@
       continueLevelPill: 'Continue from Level {n}',
       dailySolvePill: "Solve today's circuit · 8×8",
       dailySolvedPill: "Today's puzzle completed ✓",
-      chapter1: 'Ch. 1 (1–10): Core Circuits & Line Clears',
-      chapter2: 'Ch. 2 (11–25): Fuse Locks & Golden Chips',
-      chapter3: 'Ch. 3 (26–45): Insulator Walls & Diode Blasters',
-      chapter4: 'Ch. 4 (46–70): Overheat Timers & Shifting Sockets',
-      chapter5: 'Ch. 5 (71–100): Master Gauntlet & Multi-Grids',
+      chapter1: 'Ch. 1 (1–10): Core Circuits, Vaults & First Boss',
+      chapter2: 'Ch. 2 (11–25): Fuse Gates, Pillars & Golden Cores',
+      chapter3: 'Ch. 3 (26–45): Insulator Mazes, Diodes & Cross Clears',
+      chapter4: 'Ch. 4 (46–70): Heat Chambers & Shifting Sockets',
+      chapter5: 'Ch. 5 (71–100): Master Arenas & Grand Bosses',
+      obj_circuits: 'Circuit',
+      obj_lines: 'Lines',
+      obj_fusesBroken: 'Fuse',
+      obj_goldenChips: 'Gold',
+      obj_diodes: 'Diode',
+      obj_overheatsDefused: 'Heat',
+      obj_crossClears: 'Cross',
+      obj_score: 'Score',
+      tpl_warmup_clean: 'Clean Start',
+      tpl_golden_core: 'Golden Core',
+      tpl_fuse_gate: 'Fuse Gate',
+      tpl_insulator_labyrinth: 'Insulator Maze',
+      tpl_diode_crossroad: 'Diode Crossroad',
+      tpl_twin_pillars: 'Twin Pillars',
+      tpl_heat_chamber: 'Heat Chamber',
+      tpl_diamond_arena: 'Diamond Arena',
+      tpl_bridge_gap: 'Bridge Gap',
+      tpl_central_vault: 'Central Vault',
+      tpl_diagonal_canyon: 'Diagonal Canyon',
+      tpl_h_corridor: 'H-Corridor',
+      tpl_cross_forge: 'Cross Forge',
+      tpl_shifting_reactor: 'Shifting Reactor',
+      bossTag: 'BOSS',
       crossClear: 'CROSS CLEAR!',
       tripleCross: 'TRIPLE CROSS!',
       megaCross: 'MEGA CROSS!',
@@ -530,11 +571,34 @@
       continueLevelPill: "Bölüm {n}'den devam et",
       dailySolvePill: 'Bugünün devresini çöz · 8×8',
       dailySolvedPill: 'Bugünün bulmacası tamamlandı ✓',
-      chapter1: 'Bölüm 1 (1–10): Temel Devreler & Satır Temizleme',
-      chapter2: 'Bölüm 2 (11–25): Sigorta Kilitleri & Altın Çipler',
-      chapter3: 'Bölüm 3 (26–45): İzolatör Duvarları & Diyot Patlatıcılar',
-      chapter4: 'Bölüm 4 (46–70): Aşırı Isınma Sayaçları & Kayan Soketler',
-      chapter5: 'Bölüm 5 (71–100): Usta Mücadele & Karma Izgaralar',
+      chapter1: 'Bölüm 1 (1–10): Temel Devreler, Kasalar & İlk Boss',
+      chapter2: 'Bölüm 2 (11–25): Sigorta Kapıları, Sütunlar & Altın Çipler',
+      chapter3: 'Bölüm 3 (26–45): Yalıtkan Labirent, Diyot & Çapraz Patlatma',
+      chapter4: 'Bölüm 4 (46–70): Isı Odaları & Kayan Terminaller',
+      chapter5: 'Bölüm 5 (71–100): Usta Arenaları & Büyük Bosslar',
+      obj_circuits: 'Devre',
+      obj_lines: 'Satır',
+      obj_fusesBroken: 'Sigorta',
+      obj_goldenChips: 'Altın',
+      obj_diodes: 'Diyot',
+      obj_overheatsDefused: 'Isı',
+      obj_crossClears: 'Çapraz',
+      obj_score: 'Skor',
+      tpl_warmup_clean: 'Temiz Başlangıç',
+      tpl_golden_core: 'Merkez Çekirdek',
+      tpl_fuse_gate: 'Sigorta Kapısı',
+      tpl_insulator_labyrinth: 'Yalıtkan Labirent',
+      tpl_diode_crossroad: 'Diyot Kavşağı',
+      tpl_twin_pillars: 'İkiz Sütunlar',
+      tpl_heat_chamber: 'Isı Odası',
+      tpl_diamond_arena: 'Elmas Arena',
+      tpl_bridge_gap: 'Köprü Geçidi',
+      tpl_central_vault: 'Merkez Kasa',
+      tpl_diagonal_canyon: 'Çapraz Kanyon',
+      tpl_h_corridor: 'H-Koridor',
+      tpl_cross_forge: 'Çapraz Ocak',
+      tpl_shifting_reactor: 'Kayan Reaktör',
+      bossTag: 'ÖZEL',
       crossClear: 'ÇAPRAZ PATLAMA!',
       tripleCross: 'ÜÇLÜ ÇAPRAZ!',
       megaCross: 'MEGA ÇAPRAZ!',
@@ -2515,6 +2579,7 @@
       goldenChips: 0,
       diodes: 0,
       overheatsDefused: 0,
+      crossClears: 0,
       score: 0,
     },
     levelOutcome: null, // 'complete' | 'failed' | null
@@ -6455,7 +6520,18 @@
     const cfg = state.levelConfig;
     if (!cfg) return;
     const totalCells = state.gridRows * state.gridCols;
-    if (countOccupiedCells(state.grid) / totalCells > 0.6) return;
+    if (countOccupiedCells(state.grid) / totalCells > 0.62) return;
+
+    let goldenOnBoard = 0;
+    let diodesOnBoard = 0;
+    for (let r = 0; r < state.gridRows; r++) {
+      for (let c = 0; c < state.gridCols; c++) {
+        const cell = state.grid[r][c];
+        if (!cell) continue;
+        if (cell.isGoldenChip) goldenOnBoard++;
+        if (cell.diodeDir) diodesOnBoard++;
+      }
+    }
 
     for (let i = 0; i < cfg.objectives.length; i++) {
       const obj = cfg.objectives[i];
@@ -6494,11 +6570,43 @@
           return;
         }
       }
+      if (obj.type === 'goldenChips' && goldenOnBoard === 0) {
+        const pos = findSafeInteriorEmptyCell();
+        if (pos) {
+          state.grid[pos.r][pos.c] = {
+            color: JEWEL_PALETTE[3],
+            scale: 0.55,
+            energized: false,
+            isGoldenChip: true,
+            fuseHp: 0,
+            isInsulator: false,
+            overheatTurns: 0,
+            diodeDir: null,
+          };
+          return;
+        }
+      }
+      if (obj.type === 'diodes' && diodesOnBoard === 0) {
+        const pos = findSafeInteriorEmptyCell();
+        if (pos) {
+          state.grid[pos.r][pos.c] = {
+            color: JEWEL_PALETTE[2],
+            scale: 0.55,
+            energized: false,
+            isGoldenChip: false,
+            fuseHp: 0,
+            isInsulator: false,
+            overheatTurns: 0,
+            diodeDir: (pos.r + pos.c) % 2 === 0 ? 'h' : 'v',
+          };
+          return;
+        }
+      }
     }
   }
 
   // =========================================================================
-  // Deep 100-Level Adventure Mode Generator & Progression
+  // Deep 100-Level Adventure Mode Generator (14 Architectural Templates + Boss Stages)
   // =========================================================================
   const ADVENTURE_CHAPTERS = [
     { id: 0, label: '1–10', start: 1, end: 10, descKey: 'chapter1' },
@@ -6517,109 +6625,193 @@
 
   function getLevelConfig(levelNum) {
     const n = Math.max(1, Math.min(TOTAL_ADVENTURE_LEVELS, levelNum));
-    const rng = createSeededRng(hashStringToSeed(`circuit-line-adventure-lvl-${n}`));
+    const rng = createSeededRng(hashStringToSeed(`circuit-line-adventure-v2-lvl-${n}`));
     const r = () => rng.next();
 
+    const isBoss = n % 5 === 0;
     let gridPreset = '8x8';
+    let templateId = 'warmup_clean';
     let moveLimit = 18;
     let objectives = [];
     let spawnFuses = 0;
     let spawnInsulators = 0;
     let spawnOverheats = 0;
     let spawnDiodes = 0;
+    let spawnGolden = 0;
     let spawnObstacles = 0;
     let shiftingSockets = false;
     let dualGoldenOutput = false;
     let hintKey = null;
 
-    if (n <= 10) {
-      // Chapter 1: Core Basics (1–3 Circuit Clears, 3–8 Lines)
-      gridPreset = '8x8';
-      const circuits = n <= 3 ? 1 : n <= 7 ? 2 : 3;
-      const lines = n <= 2 ? 0 : Math.min(8, 2 + Math.floor(n * 0.6));
-      moveLimit = 14 + circuits * 3 + Math.floor(lines * 0.8);
-      objectives.push({ type: 'circuits', target: circuits });
-      if (lines > 0 && n % 2 === 0) objectives.push({ type: 'lines', target: lines });
-      spawnObstacles = n <= 2 ? 2 : 3 + (n % 3);
-    } else if (n <= 25) {
-      // Chapter 2: Fuse / Locked Tiles & Golden Chips (smooth onboarding on Level 11, fair move budgets)
-      gridPreset = '8x8';
-      const step = n - 10; // 1..15
-      spawnFuses = Math.min(4, 2 + Math.floor(step / 5));
-      const circuits = step === 1 ? 1 : step <= 6 ? 2 : 3;
-      const fusesTarget = Math.min(spawnFuses, 2 + (step >= 8 ? 1 : 0));
-      const useGolden = step >= 4 && (step % 2 === 0 || step >= 10);
-      moveLimit = 20 + Math.floor(step * 0.45) + (useGolden ? 2 : 0);
-      objectives.push({ type: 'circuits', target: circuits });
-      objectives.push({ type: 'fusesBroken', target: fusesTarget });
-      if (useGolden) objectives.push({ type: 'goldenChips', target: step >= 12 ? 2 : 1 });
-      spawnObstacles = 2 + (step % 3);
-      if (n === 11) hintKey = 'fuse';
-    } else if (n <= 45) {
-      // Chapter 3: Insulator Walls & Diode Line Blasters + Score Targets
-      const step = n - 25; // 1..20
-      gridPreset = step % 5 === 0 ? '6x8' : '8x8';
-      spawnInsulators = Math.min(4, 2 + Math.floor(step / 7));
-      spawnDiodes = step >= 3 ? (step >= 12 ? 2 : 1) : 0;
-      spawnFuses = step % 3 === 0 ? 2 : 0;
-      const circuits = step <= 8 ? 2 : 3;
-      moveLimit = 19 + Math.floor(step * 0.35);
-      objectives.push({ type: 'circuits', target: circuits });
-      if (spawnDiodes > 0) {
-        objectives.push({ type: 'diodes', target: 1 });
-      } else {
-        objectives.push({ type: 'lines', target: 4 + (step % 4) });
-      }
-      if (step >= 6 && step % 2 === 0) {
-        objectives.push({ type: 'score', target: 900 + Math.floor(step / 2) * 150 });
-      }
+    // Handcrafted Flagship First 10 Levels: 2 clean warmup stages -> instant architectural variety from Level 3!
+    if (n === 1) {
+      gridPreset = '6x6';
+      templateId = 'warmup_clean';
+      moveLimit = 14;
+      objectives = [{ type: 'circuits', target: 1 }];
       spawnObstacles = 2;
-      if (n === 26) hintKey = 'insulator';
-      if (n === 28) hintKey = 'diode';
+    } else if (n === 2) {
+      gridPreset = '7x7';
+      templateId = 'warmup_clean';
+      moveLimit = 16;
+      objectives = [{ type: 'circuits', target: 1 }, { type: 'lines', target: 2 }];
+      spawnObstacles = 2;
+    } else if (n === 3) {
+      gridPreset = '7x7';
+      templateId = 'golden_core';
+      moveLimit = 18;
+      objectives = [{ type: 'circuits', target: 1 }, { type: 'goldenChips', target: 1 }];
+      spawnGolden = 1;
+      spawnObstacles = 2;
+      hintKey = 'golden';
+    } else if (n === 4) {
+      gridPreset = '8x8';
+      templateId = 'fuse_gate';
+      moveLimit = 20;
+      objectives = [{ type: 'circuits', target: 2 }, { type: 'fusesBroken', target: 2 }];
+      spawnFuses = 3;
+      hintKey = 'fuse';
+    } else if (n === 5) {
+      gridPreset = '8x8';
+      templateId = 'insulator_labyrinth';
+      moveLimit = 21;
+      objectives = [{ type: 'circuits', target: 2 }, { type: 'lines', target: 3 }];
+      spawnInsulators = 4;
+      hintKey = 'insulator';
+    } else if (n === 6) {
+      gridPreset = '6x8';
+      templateId = 'diode_crossroad';
+      moveLimit = 20;
+      objectives = [{ type: 'circuits', target: 2 }, { type: 'diodes', target: 1 }];
+      spawnDiodes = 2;
+      hintKey = 'diode';
+    } else if (n === 7) {
+      gridPreset = '8x8';
+      templateId = 'heat_chamber';
+      moveLimit = 20;
+      objectives = [{ type: 'circuits', target: 2 }, { type: 'overheatsDefused', target: 1 }];
+      spawnOverheats = 1;
+      spawnObstacles = 4;
+      hintKey = 'overheat';
+    } else if (n === 8) {
+      gridPreset = '8x8';
+      templateId = 'cross_forge';
+      moveLimit = 20;
+      objectives = [{ type: 'circuits', target: 2 }, { type: 'crossClears', target: 1 }];
+      spawnObstacles = 4;
+    } else if (n === 9) {
+      gridPreset = '8x8';
+      templateId = 'diamond_arena';
+      moveLimit = 22;
+      objectives = [{ type: 'circuits', target: 2 }, { type: 'goldenChips', target: 1 }];
+      spawnInsulators = 4;
+      spawnGolden = 1;
+      dualGoldenOutput = true;
+    } else if (n === 10) {
+      gridPreset = '8x8';
+      templateId = 'shifting_reactor';
+      moveLimit = 24;
+      objectives = [{ type: 'circuits', target: 3 }, { type: 'fusesBroken', target: 2 }];
+      spawnFuses = 4;
+      spawnGolden = 1;
+      shiftingSockets = true;
+      dualGoldenOutput = true;
+      hintKey = 'shift';
+    } else if (n <= 25) {
+      // Chapter 2 (11-25): Fuse Gates, Twin Pillars, Central Vaults & Golden Cores
+      const step = n - 10; // 1..15
+      const tpls = ['central_vault', 'twin_pillars', 'bridge_gap', 'cross_forge', 'diamond_arena', 'diode_crossroad', 'fuse_gate', 'golden_core'];
+      templateId = isBoss ? (step % 2 === 0 ? 'central_vault' : 'insulator_labyrinth') : tpls[(step - 1) % tpls.length];
+      gridPreset = step % 4 === 0 ? '6x8' : step % 3 === 0 ? '7x7' : '8x8';
+      spawnFuses = (templateId === 'central_vault' || templateId === 'fuse_gate' || isBoss) ? Math.min(4, 2 + Math.floor(step / 5)) : (step % 2 === 0 ? 2 : 0);
+      spawnGolden = (templateId === 'golden_core' || templateId === 'central_vault' || step % 3 === 0) ? 1 : 0;
+      spawnInsulators = (templateId === 'insulator_labyrinth' || templateId === 'diamond_arena') ? 4 : (templateId === 'twin_pillars' ? 2 : 0);
+      spawnDiodes = templateId === 'diode_crossroad' ? 2 : 0;
+      dualGoldenOutput = isBoss || step % 5 === 3;
+      const circuits = isBoss ? 3 : 2;
+      moveLimit = 20 + Math.floor(step * 0.32) + (isBoss ? 2 : 0);
+      objectives.push({ type: 'circuits', target: circuits });
+      if (spawnFuses >= 2) objectives.push({ type: 'fusesBroken', target: Math.min(spawnFuses, isBoss ? 3 : 2) });
+      else if (templateId === 'cross_forge') objectives.push({ type: 'crossClears', target: 1 });
+      else if (spawnDiodes > 0) objectives.push({ type: 'diodes', target: 1 });
+      else objectives.push({ type: 'lines', target: 3 + (step % 3) });
+      if (spawnGolden > 0 && (step % 2 === 1 || isBoss)) objectives.push({ type: 'goldenChips', target: 1 });
+      spawnObstacles = 2 + (step % 3);
+    } else if (n <= 45) {
+      // Chapter 3 (26-45): Insulator Mazes, H-Corridors, Diagonal Canyons & Diode Chains
+      const step = n - 25; // 1..20
+      const tpls = ['insulator_labyrinth', 'diode_crossroad', 'h_corridor', 'diagonal_canyon', 'cross_forge', 'diamond_arena', 'bridge_gap', 'twin_pillars'];
+      templateId = isBoss ? (step % 2 === 0 ? 'h_corridor' : 'diagonal_canyon') : tpls[(step - 1) % tpls.length];
+      gridPreset = step % 5 === 0 ? '9x9' : step % 3 === 0 ? '6x8' : '8x8';
+      spawnInsulators = (templateId === 'h_corridor' || templateId === 'diamond_arena' || templateId === 'insulator_labyrinth' || templateId === 'diagonal_canyon') ? 4 : 2;
+      spawnDiodes = (templateId === 'diode_crossroad' || step % 2 === 0 || isBoss) ? (step >= 12 ? 2 : 1) : 0;
+      spawnFuses = (step % 3 === 0 || isBoss) ? 2 : 0;
+      spawnGolden = step % 4 === 0 ? 1 : 0;
+      dualGoldenOutput = isBoss || step % 4 === 2;
+      const circuits = (isBoss || step >= 12) ? 3 : 2;
+      moveLimit = 20 + Math.floor(step * 0.25) + (isBoss ? 2 : 0);
+      objectives.push({ type: 'circuits', target: circuits });
+      if (spawnDiodes > 0) objectives.push({ type: 'diodes', target: 1 });
+      else if (templateId === 'cross_forge') objectives.push({ type: 'crossClears', target: 1 });
+      else objectives.push({ type: 'lines', target: 4 + (step % 3) });
+      if (spawnFuses >= 2) objectives.push({ type: 'fusesBroken', target: 2 });
+      else if (step >= 6 && step % 2 === 0) objectives.push({ type: 'score', target: 1100 + Math.floor(step / 2) * 180 });
+      spawnObstacles = 2;
     } else if (n <= 70) {
-      // Chapter 4: Overheating Countdown Blocks & Shifting Sockets
+      // Chapter 4 (46-70): Heat Chambers, Shifting Reactors & Tactical 9x9 Arenas
       const step = n - 45; // 1..25
-      gridPreset = step % 4 === 0 ? '9x9' : '8x8';
-      shiftingSockets = step >= 4;
-      spawnOverheats = step >= 12 ? 2 : 1;
-      spawnFuses = 2;
-      spawnInsulators = step >= 6 ? 2 : 1;
+      const tpls = ['heat_chamber', 'shifting_reactor', 'central_vault', 'diagonal_canyon', 'h_corridor', 'bridge_gap', 'cross_forge', 'diamond_arena'];
+      templateId = isBoss ? 'shifting_reactor' : tpls[(step - 1) % tpls.length];
+      gridPreset = step % 3 === 0 ? '9x9' : step % 4 === 0 ? '6x8' : '8x8';
+      shiftingSockets = isBoss || step % 2 === 0;
+      dualGoldenOutput = isBoss || step % 3 === 1;
+      spawnOverheats = (isBoss || step >= 12) ? 2 : 1;
+      spawnFuses = (templateId === 'central_vault' || step % 2 === 1) ? 2 : 0;
+      spawnInsulators = (templateId === 'h_corridor' || templateId === 'diamond_arena' || templateId === 'diagonal_canyon') ? 4 : 2;
       spawnDiodes = step % 3 === 0 ? 1 : 0;
-      const circuits = step <= 10 ? 2 : 3;
-      moveLimit = Math.min(28, 20 + Math.floor(step * 0.28));
+      spawnGolden = (templateId === 'central_vault' || isBoss) ? 1 : 0;
+      const circuits = (isBoss || step >= 10) ? 3 : 2;
+      moveLimit = Math.min(28, 21 + Math.floor(step * 0.22));
       objectives.push({ type: 'circuits', target: circuits });
       objectives.push({ type: 'overheatsDefused', target: spawnOverheats });
-      if (step % 2 === 1) objectives.push({ type: 'fusesBroken', target: 2 });
-      else objectives.push({ type: 'lines', target: 5 + (step % 4) });
-      if (n === 46) hintKey = 'overheat';
-      if (n === 49) hintKey = 'shift';
+      if (spawnFuses >= 2) objectives.push({ type: 'fusesBroken', target: 2 });
+      else if (templateId === 'cross_forge') objectives.push({ type: 'crossClears', target: 1 });
+      else objectives.push({ type: 'lines', target: 5 + (step % 3) });
     } else {
-      // Chapter 5 (71–100): Master Gauntlet (Mixed Obstacles, Dual Golden Terminals, Varied Grids)
+      // Chapter 5 (71-100): Master Arenas & Grand Bosses (Zero consecutive repeats, full mechanics mix)
       const step = n - 70; // 1..30
+      const tpls = ['shifting_reactor', 'central_vault', 'h_corridor', 'diagonal_canyon', 'diamond_arena', 'diode_crossroad', 'heat_chamber', 'cross_forge', 'twin_pillars', 'bridge_gap'];
+      templateId = isBoss ? (step % 2 === 0 ? 'shifting_reactor' : 'central_vault') : tpls[(step - 1) % tpls.length];
       const grids = ['8x8', '6x8', '9x9'];
-      gridPreset = grids[step % grids.length];
+      gridPreset = isBoss ? '9x9' : grids[step % grids.length];
       shiftingSockets = true;
-      dualGoldenOutput = step % 2 === 0;
+      dualGoldenOutput = isBoss || step % 2 === 0;
       spawnFuses = 2 + (step % 3);
-      spawnInsulators = 2 + (step >= 15 ? 1 : 0);
-      spawnOverheats = step % 2 === 1 ? 2 : 1;
+      spawnInsulators = (templateId === 'h_corridor' || templateId === 'diamond_arena' || templateId === 'diagonal_canyon') ? 4 : 2;
+      spawnOverheats = (isBoss || step % 2 === 1) ? 2 : 1;
       spawnDiodes = 1 + (step % 4 === 0 ? 1 : 0);
-      moveLimit = Math.max(16, Math.min(26, 24 - Math.floor(step / 8)));
-      objectives.push({ type: 'circuits', target: step >= 18 ? 4 : 3 });
-      if (step % 3 === 0) {
+      spawnGolden = (isBoss || step % 3 === 1) ? 1 : 0;
+      moveLimit = Math.max(18, Math.min(27, 25 - Math.floor(step / 9) + (isBoss ? 2 : 0)));
+      objectives.push({ type: 'circuits', target: (isBoss || step >= 18) ? 4 : 3 });
+      if (step % 4 === 0) {
         objectives.push({ type: 'fusesBroken', target: Math.min(4, spawnFuses) });
         objectives.push({ type: 'diodes', target: 1 });
-      } else if (step % 3 === 1) {
+      } else if (step % 4 === 1) {
         objectives.push({ type: 'overheatsDefused', target: spawnOverheats });
         objectives.push({ type: 'goldenChips', target: 1 });
+      } else if (step % 4 === 2) {
+        objectives.push({ type: 'crossClears', target: isBoss ? 2 : 1 });
+        objectives.push({ type: 'lines', target: 5 + (step % 3) });
       } else {
         objectives.push({ type: 'lines', target: 6 + (step % 3) });
-        objectives.push({ type: 'score', target: 1600 + Math.floor(step / 3) * 200 });
+        objectives.push({ type: 'score', target: 1800 + Math.floor(step / 3) * 220 });
       }
     }
 
     return {
       levelNum: n,
+      isBoss,
+      templateId,
       gridPreset,
       moveLimit,
       objectives,
@@ -6627,6 +6819,7 @@
       spawnInsulators,
       spawnOverheats,
       spawnDiodes,
+      spawnGolden,
       spawnObstacles,
       shiftingSockets,
       dualGoldenOutput,
@@ -6786,40 +6979,227 @@
     const rand = () => rng.next();
     const R = state.gridRows;
     const C = state.gridCols;
+    const midR = Math.floor(R / 2);
+    const midC = Math.floor(C / 2);
+    const tpl = cfg.templateId || 'warmup_clean';
 
-    // Deterministic terminal layout for this level
-    const modeRoll = cfg.levelNum <= 8 ? 0 : Math.floor(rand() * 3);
-    if (modeRoll === 0) {
-      const lRow = 1 + Math.floor(rand() * Math.max(1, R - 2));
-      const rRow = 1 + Math.floor(rand() * Math.max(1, R - 2));
+    // Template-aligned terminal placement so each architectural layout has a purposeful path
+    if (tpl === 'diagonal_canyon' || tpl === 'insulator_labyrinth') {
+      const lRow = 1;
+      const rRow = Math.max(1, R - 2);
       state.inputTerm = { side: 'left', index: lRow, visualIndex: lRow, role: 'input', isGolden: false };
       state.outputTerms = [{ side: 'right', index: rRow, visualIndex: rRow, role: 'output', isGolden: false }];
       if (cfg.dualGoldenOutput) {
         state.outputTerms.push({ side: 'top', index: Math.max(1, C - 2), visualIndex: Math.max(1, C - 2), role: 'output', isGolden: true });
       }
-    } else if (modeRoll === 1) {
-      const tCol = 1 + Math.floor(rand() * Math.max(1, C - 2));
-      const bCol = 1 + Math.floor(rand() * Math.max(1, C - 2));
-      state.inputTerm = { side: 'top', index: tCol, visualIndex: tCol, role: 'input', isGolden: false };
-      state.outputTerms = [{ side: 'bottom', index: bCol, visualIndex: bCol, role: 'output', isGolden: false }];
-      if (cfg.dualGoldenOutput) {
-        state.outputTerms.push({ side: 'right', index: Math.max(1, R - 2), visualIndex: Math.max(1, R - 2), role: 'output', isGolden: true });
+    } else if (tpl === 'h_corridor' || tpl === 'twin_pillars' || tpl === 'diode_crossroad') {
+      const tCol = midC;
+      const bCol = Math.max(0, midC - (C % 2 === 0 ? 1 : 0));
+      if (cfg.levelNum % 2 === 0) {
+        state.inputTerm = { side: 'left', index: midR, visualIndex: midR, role: 'input', isGolden: false };
+        state.outputTerms = [{ side: 'right', index: Math.max(0, midR - 1), visualIndex: Math.max(0, midR - 1), role: 'output', isGolden: false }];
+        if (cfg.dualGoldenOutput) {
+          state.outputTerms.push({ side: 'top', index: midC, visualIndex: midC, role: 'output', isGolden: true });
+        }
+      } else {
+        state.inputTerm = { side: 'top', index: tCol, visualIndex: tCol, role: 'input', isGolden: false };
+        state.outputTerms = [{ side: 'bottom', index: bCol, visualIndex: bCol, role: 'output', isGolden: false }];
+        if (cfg.dualGoldenOutput) {
+          state.outputTerms.push({ side: 'right', index: midR, visualIndex: midR, role: 'output', isGolden: true });
+        }
       }
     } else {
-      const lRow = Math.floor(rand() * Math.min(3, R));
-      const rRow = Math.max(0, R - 1 - Math.floor(rand() * Math.min(3, R)));
+      const lRow = tpl === 'warmup_clean' ? midR : (1 + Math.floor(rand() * Math.max(1, R - 2)));
+      const rRow = tpl === 'warmup_clean' ? Math.max(0, midR - (R % 2 === 0 ? 1 : 0)) : (1 + Math.floor(rand() * Math.max(1, R - 2)));
       state.inputTerm = { side: 'left', index: lRow, visualIndex: lRow, role: 'input', isGolden: false };
       state.outputTerms = [{ side: 'right', index: rRow, visualIndex: rRow, role: 'output', isGolden: false }];
       if (cfg.dualGoldenOutput) {
-        state.outputTerms.push({ side: 'bottom', index: Math.max(1, C - 2), visualIndex: Math.max(1, C - 2), role: 'output', isGolden: true });
+        const gSide = cfg.levelNum % 2 === 0 ? 'top' : 'bottom';
+        state.outputTerms.push({ side: gSide, index: midC, visualIndex: midC, role: 'output', isGolden: true });
       }
     }
 
-    // Collect interior cells (avoiding terminal entry cells so paths stay clean & solvable)
+    const makeBlock = (colorIdx) => ({
+      color: JEWEL_PALETTE[(colorIdx + cfg.levelNum) % JEWEL_PALETTE.length],
+      scale: 1,
+      energized: false,
+      isGoldenChip: false,
+      fuseHp: 0,
+      isInsulator: false,
+      overheatTurns: 0,
+      diodeDir: null,
+    });
+    const makeFuse = () => ({
+      color: JEWEL_PALETTE[4],
+      scale: 1,
+      energized: false,
+      isGoldenChip: false,
+      fuseHp: 2,
+      isInsulator: false,
+      overheatTurns: 0,
+      diodeDir: null,
+    });
+    const makeInsulator = () => ({
+      color: JEWEL_PALETTE[1],
+      scale: 1,
+      energized: false,
+      isGoldenChip: false,
+      fuseHp: 0,
+      isInsulator: true,
+      overheatTurns: 0,
+      diodeDir: null,
+    });
+    const makeGolden = () => ({
+      color: JEWEL_PALETTE[3],
+      scale: 1,
+      energized: false,
+      isGoldenChip: true,
+      fuseHp: 0,
+      isInsulator: false,
+      overheatTurns: 0,
+      diodeDir: null,
+    });
+    const makeDiode = (dir) => ({
+      color: JEWEL_PALETTE[2],
+      scale: 1,
+      energized: false,
+      isGoldenChip: false,
+      fuseHp: 0,
+      isInsulator: false,
+      overheatTurns: 0,
+      diodeDir: dir || 'h',
+    });
+    const makeOverheat = (turns = 5) => ({
+      color: JEWEL_PALETTE[0],
+      scale: 1,
+      energized: false,
+      isGoldenChip: false,
+      fuseHp: 0,
+      isInsulator: false,
+      overheatTurns: turns,
+      diodeDir: null,
+    });
+
+    const placedCounts = { insulators: 0, fuses: 0, overheats: 0, diodes: 0, golden: 0 };
+
+    const tryPlaceAt = (rr, cc, cellObj, kind = 'block') => {
+      if (rr < 0 || rr >= R || cc < 0 || cc >= C) return false;
+      if (state.grid[rr][cc]) return false;
+      if (isTerminalEntryCoord(rr, cc)) return false;
+      if (wouldCreateLineOrCircuit(rr, cc)) return false;
+      state.grid[rr][cc] = cellObj;
+      if (cellObj.isInsulator && !hasPotentialCircuitPath(state.grid)) {
+        state.grid[rr][cc] = null;
+        return false;
+      }
+      if (placedCounts[kind] !== undefined) placedCounts[kind]++;
+      return true;
+    };
+
+    // 14 Handcrafted Symmetrical Architectural Board Templates
+    if (tpl === 'warmup_clean') {
+      tryPlaceAt(midR, Math.max(1, midC - 1), makeBlock(0));
+      tryPlaceAt(Math.max(1, midR - 1), Math.min(C - 2, midC), makeBlock(2));
+    } else if (tpl === 'golden_core') {
+      tryPlaceAt(midR, midC, makeGolden(), 'golden');
+      tryPlaceAt(Math.max(1, midR - 1), Math.max(1, midC - 1), makeBlock(0));
+      tryPlaceAt(Math.min(R - 2, midR + 1), Math.min(C - 2, midC + 1), makeBlock(0));
+    } else if (tpl === 'fuse_gate') {
+      const gateC = midC;
+      tryPlaceAt(Math.max(1, midR - 1), gateC, makeFuse(), 'fuses');
+      tryPlaceAt(midR, gateC, makeFuse(), 'fuses');
+      tryPlaceAt(Math.min(R - 2, midR + 1), gateC, makeFuse(), 'fuses');
+      tryPlaceAt(1, Math.max(1, gateC - 2), makeBlock(1));
+      tryPlaceAt(R - 2, Math.min(C - 2, gateC + 1), makeBlock(1));
+    } else if (tpl === 'insulator_labyrinth') {
+      const c1 = Math.max(1, Math.floor(C * 0.34));
+      const c2 = Math.min(C - 2, Math.floor(C * 0.66));
+      tryPlaceAt(1, c1, makeInsulator(), 'insulators');
+      tryPlaceAt(2, c1, makeInsulator(), 'insulators');
+      tryPlaceAt(R - 2, c2, makeInsulator(), 'insulators');
+      tryPlaceAt(R - 3, c2, makeInsulator(), 'insulators');
+      if (cfg.spawnGolden > 0) tryPlaceAt(midR, midC, makeGolden(), 'golden');
+    } else if (tpl === 'diode_crossroad') {
+      tryPlaceAt(midR, Math.max(1, midC - 1), makeDiode('h'), 'diodes');
+      if (cfg.spawnDiodes >= 2) tryPlaceAt(Math.max(1, midR - 1), Math.min(C - 2, midC + 1), makeDiode('v'), 'diodes');
+      tryPlaceAt(1, 1, makeBlock(2));
+      tryPlaceAt(R - 2, C - 2, makeBlock(2));
+    } else if (tpl === 'twin_pillars') {
+      const cL = Math.max(1, Math.floor(C * 0.28));
+      const cR = Math.min(C - 2, C - 1 - cL);
+      tryPlaceAt(Math.max(1, midR - 1), cL, cfg.spawnInsulators > 0 ? makeInsulator() : makeBlock(3), cfg.spawnInsulators > 0 ? 'insulators' : 'block');
+      tryPlaceAt(Math.min(R - 2, midR + 1), cR, cfg.spawnInsulators > 0 ? makeInsulator() : makeBlock(3), cfg.spawnInsulators > 0 ? 'insulators' : 'block');
+      tryPlaceAt(Math.min(R - 2, midR + 1), cL, cfg.spawnFuses > 0 ? makeFuse() : makeBlock(5), cfg.spawnFuses > 0 ? 'fuses' : 'block');
+      tryPlaceAt(Math.max(1, midR - 1), cR, cfg.spawnFuses > 0 ? makeFuse() : makeBlock(5), cfg.spawnFuses > 0 ? 'fuses' : 'block');
+    } else if (tpl === 'heat_chamber') {
+      tryPlaceAt(midR, midC, makeOverheat(6), 'overheats');
+      if (cfg.spawnOverheats >= 2) tryPlaceAt(Math.max(1, midR - 2), Math.max(1, midC - 1), makeOverheat(6), 'overheats');
+      tryPlaceAt(1, 1, makeBlock(0));
+      tryPlaceAt(1, C - 2, makeBlock(0));
+      tryPlaceAt(R - 2, 1, makeBlock(0));
+      tryPlaceAt(R - 2, C - 2, makeBlock(0));
+    } else if (tpl === 'diamond_arena') {
+      // Corner Insulators sculpt the board into a sleek symmetrical diamond chamber
+      tryPlaceAt(0, 0, makeInsulator(), 'insulators');
+      tryPlaceAt(0, C - 1, makeInsulator(), 'insulators');
+      tryPlaceAt(R - 1, 0, makeInsulator(), 'insulators');
+      tryPlaceAt(R - 1, C - 1, makeInsulator(), 'insulators');
+      if (cfg.spawnGolden > 0) tryPlaceAt(midR, midC, makeGolden(), 'golden');
+    } else if (tpl === 'bridge_gap') {
+      const topR = 1;
+      const botR = R - 2;
+      for (let cc = Math.max(1, midC - 1); cc <= Math.min(C - 2, midC + 1); cc++) {
+        if (cc === midC && cfg.spawnFuses > 0 && placedCounts.fuses < cfg.spawnFuses) {
+          tryPlaceAt(topR, cc, makeFuse(), 'fuses');
+          tryPlaceAt(botR, cc, makeFuse(), 'fuses');
+        } else {
+          tryPlaceAt(topR, cc, makeBlock(4));
+          tryPlaceAt(botR, cc, makeBlock(4));
+        }
+      }
+    } else if (tpl === 'central_vault') {
+      if (cfg.spawnGolden > 0) tryPlaceAt(midR, midC, makeGolden(), 'golden');
+      else if (cfg.spawnDiodes > 0) tryPlaceAt(midR, midC, makeDiode('h'), 'diodes');
+      tryPlaceAt(Math.max(1, midR - 1), midC, makeFuse(), 'fuses');
+      tryPlaceAt(Math.min(R - 2, midR + 1), midC, makeFuse(), 'fuses');
+      if (cfg.spawnFuses >= 3) tryPlaceAt(midR, Math.max(1, midC - 1), makeFuse(), 'fuses');
+      if (cfg.spawnFuses >= 4) tryPlaceAt(midR, Math.min(C - 2, midC + 1), makeFuse(), 'fuses');
+    } else if (tpl === 'diagonal_canyon') {
+      const steps = Math.min(4, Math.min(R, C) - 3);
+      for (let k = 0; k < steps; k++) {
+        const rr = 1 + k;
+        const cc = Math.min(C - 2, 2 + k);
+        if (k === 1 && cfg.spawnDiodes > 0) tryPlaceAt(rr, cc, makeDiode('v'), 'diodes');
+        else tryPlaceAt(rr, cc, makeInsulator(), 'insulators');
+      }
+    } else if (tpl === 'h_corridor') {
+      const cL = Math.max(1, midC - 2);
+      const cR = Math.min(C - 2, midC + 2);
+      tryPlaceAt(Math.max(1, midR - 1), cL, makeInsulator(), 'insulators');
+      tryPlaceAt(Math.min(R - 2, midR + 1), cL, makeInsulator(), 'insulators');
+      tryPlaceAt(Math.max(1, midR - 1), cR, makeInsulator(), 'insulators');
+      tryPlaceAt(Math.min(R - 2, midR + 1), cR, makeInsulator(), 'insulators');
+      if (cfg.spawnDiodes > 0) tryPlaceAt(midR, midC, makeDiode('h'), 'diodes');
+    } else if (tpl === 'cross_forge') {
+      // Clean symmetrical partial row + column frame inviting juicy simultaneous Cross Clears!
+      tryPlaceAt(midR, 1, makeBlock(2));
+      tryPlaceAt(midR, C - 2, makeBlock(2));
+      tryPlaceAt(1, midC, makeBlock(5));
+      tryPlaceAt(R - 2, midC, makeBlock(5));
+      if (cfg.spawnGolden > 0) tryPlaceAt(midR, midC, makeGolden(), 'golden');
+    } else if (tpl === 'shifting_reactor') {
+      tryPlaceAt(Math.max(1, midR - 1), Math.max(1, midC - 1), makeFuse(), 'fuses');
+      tryPlaceAt(Math.max(1, midR - 1), Math.min(C - 2, midC + 1), makeFuse(), 'fuses');
+      tryPlaceAt(Math.min(R - 2, midR + 1), Math.max(1, midC - 1), cfg.spawnOverheats > 0 ? makeOverheat(6) : makeFuse(), cfg.spawnOverheats > 0 ? 'overheats' : 'fuses');
+      tryPlaceAt(Math.min(R - 2, midR + 1), Math.min(C - 2, midC + 1), cfg.spawnDiodes > 0 ? makeDiode('h') : makeFuse(), cfg.spawnDiodes > 0 ? 'diodes' : 'fuses');
+      if (cfg.spawnGolden > 0) tryPlaceAt(midR, midC, makeGolden(), 'golden');
+    }
+
+    // Top-up any remaining required level specials safely in interior cells
     const interior = [];
     for (let r = 1; r < R - 1; r++) {
       for (let c = 1; c < C - 1; c++) {
-        if (!isTerminalEntryCoord(r, c)) interior.push({ r, c });
+        if (!state.grid[r][c] && !isTerminalEntryCoord(r, c)) interior.push({ r, c });
       }
     }
     for (let i = interior.length - 1; i > 0; i--) {
@@ -6830,84 +7210,63 @@
     }
 
     let cursor = 0;
-    const placeSpecial = (count, makeCell, verifyCorridor = false) => {
-      let placed = 0;
-      while (placed < count && cursor < interior.length) {
+    const placeRemaining = (neededCount, currentCount, makeFn, kind) => {
+      let count = currentCount;
+      while (count < neededCount && cursor < interior.length) {
         const { r, c } = interior[cursor++];
-        if (wouldCreateLineOrCircuit(r, c)) continue;
-        state.grid[r][c] = makeCell();
-        if (verifyCorridor && !hasPotentialCircuitPath(state.grid)) {
-          state.grid[r][c] = null;
-          continue;
-        }
-        placed++;
+        if (tryPlaceAt(r, c, makeFn(), kind)) count++;
       }
     };
 
-    placeSpecial(cfg.spawnInsulators, () => ({
-      color: JEWEL_PALETTE[1],
-      scale: 1,
-      energized: false,
-      isGoldenChip: false,
-      fuseHp: 0,
-      isInsulator: true,
-      overheatTurns: 0,
-      diodeDir: null,
-    }), true);
-
-    placeSpecial(cfg.spawnOverheats, () => ({
-      color: JEWEL_PALETTE[0],
-      scale: 1,
-      energized: false,
-      isGoldenChip: false,
-      fuseHp: 0,
-      isInsulator: false,
-      overheatTurns: 5,
-      diodeDir: null,
-    }));
-
-    placeSpecial(cfg.spawnFuses, () => ({
-      color: JEWEL_PALETTE[4],
-      scale: 1,
-      energized: false,
-      isGoldenChip: false,
-      fuseHp: 2,
-      isInsulator: false,
-      overheatTurns: 0,
-      diodeDir: null,
-    }));
-
-    placeSpecial(cfg.spawnDiodes, () => ({
-      color: JEWEL_PALETTE[2],
-      scale: 1,
-      energized: false,
-      isGoldenChip: false,
-      fuseHp: 0,
-      isInsulator: false,
-      overheatTurns: 0,
-      diodeDir: rand() < 0.5 ? 'h' : 'v',
-    }));
-
-    placeSpecial(cfg.spawnObstacles, () => ({
-      color: JEWEL_PALETTE[Math.floor(rand() * JEWEL_PALETTE.length)],
-      scale: 1,
-      energized: false,
-      isGoldenChip: false,
-      fuseHp: 0,
-      isInsulator: false,
-      overheatTurns: 0,
-      diodeDir: null,
-    }));
+    placeRemaining(cfg.spawnGolden || 0, placedCounts.golden, makeGolden, 'golden');
+    placeRemaining(cfg.spawnOverheats || 0, placedCounts.overheats, () => makeOverheat(5), 'overheats');
+    placeRemaining(cfg.spawnFuses || 0, placedCounts.fuses, makeFuse, 'fuses');
+    placeRemaining(cfg.spawnDiodes || 0, placedCounts.diodes, () => makeDiode(rand() < 0.5 ? 'h' : 'v'), 'diodes');
   }
 
   function getObjectiveIcon(type) {
     if (type === 'circuits') return '⚡';
-    if (type === 'lines') return '═';
+    if (type === 'lines') return '▤';
     if (type === 'fusesBroken') return '🔒';
     if (type === 'goldenChips') return '★';
     if (type === 'diodes') return '↔';
     if (type === 'overheatsDefused') return '🔥';
+    if (type === 'crossClears') return '✦';
     return '◎';
+  }
+
+  function getObjectiveLabel(type) {
+    return tr(`obj_${type}`);
+  }
+
+  const prevObjDoneMap = new Map();
+
+  function buildObjectiveChipEl(o, animateJustDone = false) {
+    const cur = Math.min(o.target, state.levelProgress[o.type] || 0);
+    const done = cur >= o.target;
+    const key = `${state.levelNum}:${o.type}`;
+    const wasDone = prevObjDoneMap.get(key) === true;
+    if (animateJustDone) prevObjDoneMap.set(key, done);
+
+    const chip = document.createElement('span');
+    chip.className = `obj-chip${done ? ' done' : ''}${animateJustDone && done && !wasDone ? ' just-done' : ''}`;
+
+    const iconSpan = document.createElement('span');
+    iconSpan.className = 'obj-chip-icon';
+    iconSpan.textContent = getObjectiveIcon(o.type);
+
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'obj-chip-label';
+    labelSpan.textContent = getObjectiveLabel(o.type);
+
+    const valSpan = document.createElement('span');
+    valSpan.className = 'obj-chip-val';
+    valSpan.textContent = done ? '✓' : (o.type === 'score' ? `${cur}/${o.target}` : `${cur}/${o.target}`);
+
+    chip.appendChild(iconSpan);
+    chip.appendChild(labelSpan);
+    chip.appendChild(valSpan);
+    return chip;
   }
 
   function syncLevelObjectivesUI() {
@@ -6919,22 +7278,18 @@
     if (levelMovesValue) levelMovesValue.textContent = String(Math.max(0, state.levelMovesLeft));
     if (levelMovesPill) levelMovesPill.classList.toggle('low-time', state.levelMovesLeft <= 4);
     if (levelTitleHeader) {
-      levelTitleHeader.textContent = tr('levelHeader').replace('{n}', String(state.levelNum));
+      const baseTitle = tr('levelHeader').replace('{n}', String(state.levelNum));
+      const tplName = state.levelConfig.templateId ? tr(`tpl_${state.levelConfig.templateId}`) : '';
+      const bossMark = state.levelConfig.isBoss ? ` ★` : '';
+      levelTitleHeader.textContent = tplName ? `${baseTitle}${bossMark} · ${tplName}` : `${baseTitle}${bossMark}`;
+      levelTitleHeader.classList.toggle('is-boss', Boolean(state.levelConfig.isBoss));
     }
 
     if (levelObjChips) {
       levelObjChips.innerHTML = '';
       const objs = state.levelConfig.objectives;
       for (let i = 0; i < objs.length; i++) {
-        const o = objs[i];
-        const cur = Math.min(o.target, state.levelProgress[o.type] || 0);
-        const done = cur >= o.target;
-        const chip = document.createElement('span');
-        chip.className = `obj-chip${done ? ' done' : ''}`;
-        chip.textContent = done
-          ? `${getObjectiveIcon(o.type)} ✓`
-          : `${getObjectiveIcon(o.type)} ${cur}/${o.target}`;
-        levelObjChips.appendChild(chip);
+        levelObjChips.appendChild(buildObjectiveChipEl(objs[i], true));
       }
     }
   }
@@ -7069,15 +7424,7 @@
     if (state.levelConfig) {
       const objs = state.levelConfig.objectives;
       for (let i = 0; i < objs.length; i++) {
-        const o = objs[i];
-        const cur = Math.min(o.target, state.levelProgress[o.type] || 0);
-        const done = cur >= o.target;
-        const chip = document.createElement('span');
-        chip.className = `obj-chip${done ? ' done' : ''}`;
-        chip.textContent = done
-          ? `${getObjectiveIcon(o.type)} ✓`
-          : `${getObjectiveIcon(o.type)} ${cur}/${o.target}`;
-        levelFailedObjs.appendChild(chip);
+        levelFailedObjs.appendChild(buildObjectiveChipEl(objs[i], false));
       }
     }
 
@@ -7120,10 +7467,11 @@
       const unlocked = lvl <= unlockedMax;
       const earned = Number(starsMap[lvl]) || 0;
       const isCurrent = lvl === unlockedMax;
+      const isBoss = lvl % 5 === 0;
 
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = `level-card${!unlocked ? ' locked' : isCurrent ? ' current' : earned > 0 ? ' cleared' : ''}`;
+      card.className = `level-card${isBoss ? ' is-boss' : ''}${!unlocked ? ' locked' : isCurrent ? ' current' : earned > 0 ? ' cleared' : ''}`;
       card.disabled = !unlocked;
 
       if (unlocked) {
@@ -7132,6 +7480,7 @@
           starsHtml += `<span class="${s <= earned ? 'star-on' : ''}">★</span>`;
         }
         card.innerHTML = `
+          ${isBoss ? '<span class="level-card-boss-tag" aria-hidden="true">👑</span>' : ''}
           <span class="level-card-num">${lvl}</span>
           <span class="level-card-stars">${starsHtml}</span>
         `;
@@ -9056,8 +9405,10 @@
       goldenChips: 0,
       diodes: 0,
       overheatsDefused: 0,
+      crossClears: 0,
       score: 0,
     };
+    prevObjDoneMap.clear();
 
     if (state.mode === 'daily') {
       setupDailyPuzzleBoard();
@@ -9322,7 +9673,7 @@
       shiftDir: raw.shiftDir === -1 ? -1 : 1,
       levelMovesLeft: Math.max(0, Number(raw.levelMovesLeft) || 0),
       levelProgress: Object.assign(
-        { circuits: 0, lines: 0, fusesBroken: 0, goldenChips: 0, diodes: 0, overheatsDefused: 0, score: 0 },
+        { circuits: 0, lines: 0, fusesBroken: 0, goldenChips: 0, diodes: 0, overheatsDefused: 0, crossClears: 0, score: 0 },
         raw.levelProgress || {}
       ),
       dailyRngState: raw.dailyRngState !== null && raw.dailyRngState !== undefined ? Number(raw.dailyRngState) >>> 0 : null,
@@ -9683,9 +10034,10 @@
     state.lastRushTickSec = Math.min(21, Math.ceil(state.rushTimeLeft) + 1);
     state.lastTimerDisplaySec = -1;
     state.levelProgress = Object.assign(
-      { circuits: 0, lines: 0, fusesBroken: 0, goldenChips: 0, diodes: 0, overheatsDefused: 0, score: state.score },
+      { circuits: 0, lines: 0, fusesBroken: 0, goldenChips: 0, diodes: 0, overheatsDefused: 0, crossClears: 0, score: state.score },
       saved.levelObjectives || {}
     );
+    prevObjDoneMap.clear();
     state.levelOutcome = null;
 
     state.undoUsed = Boolean(saved.undoUsed);
@@ -11708,6 +12060,7 @@
     if (state.mode === 'levels') {
       state.levelProgress.circuits++;
       state.levelProgress.lines += totalLines;
+      if (totalLines >= 2) state.levelProgress.crossClears++;
       if (hitGoldenChip) state.levelProgress.goldenChips++;
       if (diodesTriggered > 0) state.levelProgress.diodes += diodesTriggered;
     }
@@ -12159,6 +12512,7 @@
 
       if (state.mode === 'levels') {
         state.levelProgress.lines += totalLines;
+        if (totalLines >= 2) state.levelProgress.crossClears++;
       }
 
       if (totalLines >= 3) {
