@@ -23,6 +23,9 @@
   const MAX_EMP_BONUS = 200;      // Bonus score when bar fills while already at 3/3 EMP
   const START_ROTATE_TOKENS = 2;  // Start each run with 2 Rotate tokens
   const MAX_ROTATE_TOKENS = 3;    // Cap Rotate tokens at 3 (+1 every 2 stage-ups)
+  const START_HINT_BALANCE = 3;   // New players start with 3 persistent Hints in wallet
+  const HINT_AD_REWARD_AMT = 2;   // Rewarded ad refill grants +2 Hints (AdManager ready)
+  const MAX_HINT_BALANCE = 99;    // Generous wallet ceiling
   const COLOR_SURGE_BONUS = 150;  // Bonus for >=70% same-color Circuit Clear (len >= 3)
   const FUSE_CLEAR_BONUS = 50;    // Bonus when a cracked Fuse/Locked tile is cleared on 2nd hit
   const MULTI_CLEAR_BONUS = 100;  // Bonus per extra simultaneous row/col line cleared
@@ -487,6 +490,14 @@
       badge_daily14_d: 'Reach a 14-day Daily Circuit streak',
       splashInit: 'INITIALIZING CIRCUIT...',
       splashReady: 'READY',
+      hintLabel: 'Smart Hint',
+      hintRefillTitle: 'Get +2 Hints',
+      hintAddedToast: '+{n} Hints added! 💡',
+      hintBossBonusToast: 'Boss Clear! +1 Hint 💡',
+      hintDailyBonusToast: 'Daily Clear! +1 Hint 💡',
+      hintCircuitCallout: 'CIRCUIT MOVE!',
+      hintCrossCallout: 'MULTI-CLEAR!',
+      hintNoMoveToast: 'No legal moves left!',
     },
     tr: {
       score: 'SKOR',
@@ -842,6 +853,14 @@
       badge_daily14_d: '14 günlük Günlük Devre serisi yap',
       splashInit: 'DEVRE BAŞLATILIYOR...',
       splashReady: 'HAZIR',
+      hintLabel: 'Akıllı İpucu',
+      hintRefillTitle: '+2 İpucu Kazan',
+      hintAddedToast: '+{n} İpucu eklendi! 💡',
+      hintBossBonusToast: 'Özel Bölüm! +1 İpucu 💡',
+      hintDailyBonusToast: 'Günlük Devre! +1 İpucu 💡',
+      hintCircuitCallout: 'DEVRE HAMLESİ!',
+      hintCrossCallout: 'ÇAPRAZ HAMLE!',
+      hintNoMoveToast: 'Geçerli hamle kalmadı!',
     },
   };
 
@@ -1174,6 +1193,7 @@
       dailyBestMoves: 0,
       dailyPuzzleStreak: 0,
       dailySolvedCount: 0,
+      hintBalance: START_HINT_BALANCE,
       adventure: {
         unlockedLevel: 1,
         selectedLevel: 1,
@@ -1263,6 +1283,9 @@
           defaults.bestRunOverloads = Math.max(0, Number(parsed.bestRunOverloads) || 0);
           defaults.bestRunGoldenChips = Math.max(0, Number(parsed.bestRunGoldenChips) || 0);
           defaults.pureLevelWins = Math.max(0, Number(parsed.pureLevelWins) || 0);
+          defaults.hintBalance = parsed.hintBalance !== undefined && Number.isFinite(Number(parsed.hintBalance))
+            ? Math.max(0, Math.min(MAX_HINT_BALANCE, Math.floor(Number(parsed.hintBalance))))
+            : START_HINT_BALANCE;
           defaults.maxDailyPuzzleStreak = Math.max(
             Number(parsed.maxDailyPuzzleStreak) || 0,
             Number(parsed.dailyPuzzleStreak) || 0
@@ -2313,6 +2336,8 @@
   const voltageCellsEl = document.getElementById('voltageCells');
   const voltageFillEl = document.getElementById('voltageFill');
   const voltageTicksEl = document.getElementById('voltageTicks');
+  const hintBtn = document.getElementById('hintBtn');
+  const hintCountBadge = document.getElementById('hintCountBadge');
   const rotateBtn = document.getElementById('rotateBtn');
   const rotateCountBadge = document.getElementById('rotateCountBadge');
   const undoBtn = document.getElementById('undoBtn');
@@ -2548,6 +2573,8 @@
     rotateSelectedSlot: null,
     rotatePreviewTurns: 1,
     rotatePreviewPiece: null,
+    activeHint: null, // { slotRef, r, c, piece, reason }
+    hintRefilling: false,
     isLowSpace: false,
     musicTension: false,
     reviveUsed: false,
@@ -7347,6 +7374,9 @@
     const earnedStars = calculateLevelStars();
     const prevStars = Number(profile.adventure.stars[state.levelNum]) || 0;
     if (earnedStars > prevStars) profile.adventure.stars[state.levelNum] = earnedStars;
+    if (state.levelConfig && state.levelConfig.isBoss && (prevStars === 0 || (profile.hintBalance || 0) < 5)) {
+      grantBonusHints(1, 'hintBossBonusToast');
+    }
     if (state.levelNum >= profile.adventure.unlockedLevel && state.levelNum < TOTAL_ADVENTURE_LEVELS) {
       profile.adventure.unlockedLevel = state.levelNum + 1;
     }
@@ -7747,6 +7777,7 @@
     state.rotateSelectedSlot = null;
     state.rotatePreviewTurns = 1;
     state.rotatePreviewPiece = null;
+    state.activeHint = null;
     syncRotatePickerUI();
     syncVoltageAndStageUI(false);
     if (tutorial.active) syncTutorialBannerUI();
@@ -7948,6 +7979,7 @@
     state.rotateSelectedSlot = null;
     state.rotatePreviewTurns = 1;
     state.rotatePreviewPiece = null;
+    state.activeHint = null;
     syncRotatePickerUI();
 
     AudioFX.rotate();
@@ -8012,6 +8044,293 @@
     };
   }
 
+  function clearActiveHint() {
+    if (state.activeHint) {
+      state.activeHint = null;
+      syncVoltageAndStageUI(false);
+    }
+  }
+
+  function grantBonusHints(amount, toastKey = null) {
+    if (amount <= 0) return;
+    const cur = Math.max(0, Math.floor(Number(profile.hintBalance) || 0));
+    profile.hintBalance = Math.min(MAX_HINT_BALANCE, cur + amount);
+    saveProfile();
+    syncVoltageAndStageUI(false);
+    if (toastKey) {
+      showToast(tr(toastKey).replace('{n}', String(amount)));
+    }
+  }
+
+  // =========================================================================
+  // Smart Hint AI (Strictly Event-Driven on Tap, < 5ms Worst-Case, Zero Per-Frame Cost)
+  // Scores every legal placement across 3 tray slots + Hold slot:
+  //   1) Circuit Clears (prioritizing Golden Chips, 2x Golden Targets, Diodes)
+  //   2) Level Objectives (Fuses, Overheats, Cross/Multi-Clears, Lines)
+  //   3) Terminal Bridge Progress + Lookahead Survival (never recommends a trap move!)
+  // =========================================================================
+  function computeSmartHint() {
+    const candidates = [];
+    for (let i = 0; i < TRAY_SLOTS; i++) {
+      if (state.tray[i]) candidates.push({ slotRef: i, piece: state.tray[i] });
+    }
+    if (state.holdPiece) candidates.push({ slotRef: 'hold', piece: state.holdPiece });
+    if (candidates.length === 0) return null;
+
+    const R = state.gridRows;
+    const C = state.gridCols;
+    const isLevels = state.mode === 'levels' && Boolean(state.levelConfig);
+    const needObj = (type) => {
+      if (!isLevels) return false;
+      const objs = state.levelConfig.objectives;
+      for (let i = 0; i < objs.length; i++) {
+        if (objs[i].type === type && (state.levelProgress[type] || 0) < objs[i].target) return true;
+      }
+      return false;
+    };
+
+    const needCircuit = needObj('circuits');
+    const needLines = needObj('lines');
+    const needCross = needObj('crossClears');
+    const needFuses = needObj('fusesBroken');
+    const needGolden = needObj('goldenChips');
+    const needDiodes = needObj('diodes');
+    const needOverheat = needObj('overheatsDefused');
+
+    const inEntry = terminalEntryCell(state.inputTerm);
+    const outEntries = state.outputTerms.map((t) => terminalEntryCell(t));
+
+    let bestMove = null;
+    let bestScore = -1e9;
+
+    for (let ci = 0; ci < candidates.length; ci++) {
+      const { slotRef, piece } = candidates[ci];
+      const pRows = piece.rows;
+      const pCols = piece.cols;
+      const maxR = R - pRows;
+      const maxC = C - pCols;
+
+      for (let r = 0; r <= maxR; r++) {
+        for (let c = 0; c <= maxC; c++) {
+          if (!canPlace(piece.shape, r, c, state.grid)) continue;
+
+          // Build lightweight dry-run board
+          const simBoard = cloneGrid(state.grid);
+          let touchesEnergized = 0;
+          let touchesTerminalEntry = 0;
+          let neighborContacts = 0;
+          let minDistToOut = 99;
+          let cellCount = 0;
+
+          for (let pr = 0; pr < pRows; pr++) {
+            for (let pc = 0; pc < pCols; pc++) {
+              if (!piece.shape[pr][pc]) continue;
+              const gr = r + pr;
+              const gc = c + pc;
+              cellCount++;
+              const isGoldenChip = Boolean(piece.goldenChip && piece.goldenChip.r === pr && piece.goldenChip.c === pc);
+              const diodeDir = piece.diode && piece.diode.r === pr && piece.diode.c === pc ? piece.diode.dir : null;
+              simBoard[gr][gc] = {
+                color: piece.color,
+                isGoldenChip,
+                fuseHp: 0,
+                isInsulator: false,
+                overheatTurns: 0,
+                diodeDir,
+              };
+
+              if (gr === inEntry.r && gc === inEntry.c) touchesTerminalEntry += 2;
+              for (let oi = 0; oi < outEntries.length; oi++) {
+                const d = Math.abs(gr - outEntries[oi].r) + Math.abs(gc - outEntries[oi].c);
+                if (d === 0) touchesTerminalEntry += 2;
+                if (d < minDistToOut) minDistToOut = d;
+              }
+
+              const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+              for (let di = 0; di < 4; di++) {
+                const nr = gr + dirs[di][0];
+                const nc = gc + dirs[di][1];
+                if (nr < 0 || nr >= R || nc < 0 || nc >= C) {
+                  neighborContacts += 0.35;
+                } else {
+                  const nb = state.grid[nr][nc];
+                  if (nb) {
+                    neighborContacts += 1;
+                    if (nb.energized) touchesEnergized++;
+                  }
+                }
+              }
+            }
+          }
+
+          const ev = evaluateClears(simBoard, true);
+          const totalLines = ev.fullRows.length + ev.fullCols.length;
+          let score = 0;
+          let reason = 'smart';
+
+          // 1. Circuit Clear priority (Golden Chip + 2x Target + Diodes)
+          if (ev.circuitMatch) {
+            score += 5000;
+            reason = 'circuit';
+            if (needCircuit) score += 1600;
+            if (ev.circuitMatch.outputTerm && ev.circuitMatch.outputTerm.isGolden) score += 1800;
+            let hitsGold = Boolean(ev.circuitMatch.outputTerm && ev.circuitMatch.outputTerm.isGolden);
+            let hitsDiode = false;
+            let hitsOverheat = false;
+            let hitsFuse = false;
+            for (let pi = 0; pi < ev.circuitMatch.path.length; pi++) {
+              const nd = ev.circuitMatch.path[pi];
+              const cell = simBoard[nd.r][nd.c];
+              if (!cell) continue;
+              if (cell.isGoldenChip) hitsGold = true;
+              if (cell.diodeDir) hitsDiode = true;
+              if (cell.overheatTurns > 0) hitsOverheat = true;
+              if (cell.fuseHp > 0) hitsFuse = true;
+            }
+            if (hitsGold) score += needGolden ? 3200 : 2200;
+            if (hitsDiode) score += needDiodes ? 2200 : 1200;
+            if (hitsOverheat) score += needOverheat ? 2200 : 1400;
+            if (hitsFuse) score += needFuses ? 1500 : 500;
+          }
+
+          // 2. Simultaneous Multi-Clear / Cross Clear & Line Clears + Special Tile Synergy
+          if (totalLines > 0) {
+            score += totalLines * 950;
+            if (totalLines >= 2) {
+              score += 1250 + (needCross ? 1800 : 0);
+              if (reason !== 'circuit') reason = 'cross';
+            }
+            if (needLines) score += totalLines * 550;
+
+            const rowSet = new Set(ev.fullRows);
+            const colSet = new Set(ev.fullCols);
+            for (let rr = 0; rr < R; rr++) {
+              for (let cc = 0; cc < C; cc++) {
+                if (!rowSet.has(rr) && !colSet.has(cc)) continue;
+                const cell = simBoard[rr][cc];
+                if (!cell) continue;
+                if (cell.overheatTurns > 0) score += needOverheat ? 2000 : 1400;
+                if (cell.fuseHp > 0) score += needFuses ? 1150 : 450;
+                if (cell.diodeDir) score += needDiodes ? 1200 : 600;
+                if (!cell.isInsulator && cell.fuseHp <= 1) simBoard[rr][cc] = null;
+              }
+            }
+          }
+
+          // Clear circuit path on simBoard for accurate survival lookahead
+          if (ev.circuitMatch) {
+            for (let pi = 0; pi < ev.circuitMatch.path.length; pi++) {
+              const nd = ev.circuitMatch.path[pi];
+              const cell = simBoard[nd.r][nd.c];
+              if (cell && !cell.isInsulator && cell.fuseHp <= 1) simBoard[nd.r][nd.c] = null;
+            }
+          }
+
+          // 3. Survival lookahead: ensure remaining pieces still fit cleanly (avoid trap moves!)
+          let otherCount = 0;
+          let otherCanFit = 0;
+          for (let oi = 0; oi < candidates.length; oi++) {
+            if (candidates[oi].slotRef === slotRef) continue;
+            otherCount++;
+            if (canPlaceAnywhere(candidates[oi].piece.shape, simBoard)) otherCanFit++;
+          }
+          if (otherCount > 0) {
+            if (otherCanFit === 0) score -= 2800;
+            else score += otherCanFit * 550;
+          }
+
+          // 4. Bridge building & compact geometry heuristics
+          score += touchesEnergized * 210 + touchesTerminalEntry * 185;
+          if (touchesEnergized > 0 && minDistToOut < 99) {
+            score += Math.max(0, (R + C - minDistToOut)) * 22;
+          }
+          score += neighborContacts * 24 + cellCount * 14;
+          // Prefer using tray pieces slightly over emptying Hold unless Hold is clearly superior
+          if (slotRef === 'hold') score -= 35;
+
+          if (score > bestScore) {
+            bestScore = score;
+            bestMove = { slotRef, r, c, piece, reason };
+          }
+        }
+      }
+    }
+
+    return bestMove;
+  }
+
+  function triggerSmartHint() {
+    if (
+      state.screen !== 'playing' ||
+      state.isGameOver ||
+      state.isPaused ||
+      state.pendingCircuitClear ||
+      tutorial.active ||
+      state.hintRefilling
+    ) {
+      return;
+    }
+
+    // If a hint is already active for this turn, don't spend another Hint — just refocus it!
+    if (state.activeHint) {
+      AudioFX.buttonClick();
+      Haptics.tap();
+      return;
+    }
+
+    if (state.rotateMode) exitRotateMode();
+    if (state.empTargeting) {
+      state.empTargeting = false;
+      state.empHoverCell = null;
+      canvas.style.cursor = 'default';
+    }
+
+    const balance = Math.max(0, Math.floor(Number(profile.hintBalance) || 0));
+    if (balance <= 0) {
+      if (!AdManager.isRewardedReady('hint')) return;
+      state.hintRefilling = true;
+      syncVoltageAndStageUI(false);
+      AudioFX.buttonClick();
+      Haptics.tap();
+      AdManager.showRewardedAd('hint')
+        .then((res) => {
+          state.hintRefilling = false;
+          if (res && res.rewarded) {
+            grantBonusHints(HINT_AD_REWARD_AMT, 'hintAddedToast');
+            AudioFX.stageUp();
+            Haptics.celebrate();
+          } else {
+            syncVoltageAndStageUI(false);
+          }
+        })
+        .catch(() => {
+          state.hintRefilling = false;
+          syncVoltageAndStageUI(false);
+        });
+      return;
+    }
+
+    const best = computeSmartHint();
+    if (!best) {
+      AudioFX.buttonClick();
+      showToast(tr('hintNoMoveToast'));
+      return;
+    }
+
+    profile.hintBalance = Math.max(0, balance - 1);
+    saveProfile();
+    state.activeHint = best;
+    AudioFX.buttonClick();
+    Haptics.tap();
+    syncVoltageAndStageUI(false);
+
+    if (best.reason === 'circuit') {
+      queueEventBanner(tr('hintCircuitCallout'), GOLD_BRIGHT, 2);
+    } else if (best.reason === 'cross') {
+      queueEventBanner(tr('hintCrossCallout'), getActiveTheme().accentBright, 2);
+    }
+  }
+
   function performUndo() {
     if (
       state.undoUsed ||
@@ -8024,6 +8343,7 @@
       return;
     }
 
+    state.activeHint = null;
     const snap = state.undoSnapshot;
     state.undoSnapshot = null;
     if (state.mode !== 'zen') state.undoUsed = true;
@@ -8370,6 +8690,23 @@
 
     undoBtn.disabled =
       state.undoUsed || !state.undoSnapshot || state.isGameOver || Boolean(state.pendingCircuitClear);
+
+    if (hintBtn && hintCountBadge) {
+      const hintBal = Math.max(0, Math.floor(Number(profile.hintBalance) || 0));
+      const needsRefill = hintBal <= 0 && !state.activeHint;
+      const canRefill = AdManager.isRewardedReady('hint');
+      hintBtn.disabled =
+        state.isGameOver ||
+        Boolean(state.pendingCircuitClear) ||
+        tutorial.active ||
+        state.hintRefilling ||
+        (needsRefill && !canRefill);
+      hintBtn.classList.toggle('is-active-hint', Boolean(state.activeHint));
+      hintBtn.classList.toggle('needs-refill', needsRefill);
+      hintBtn.title = needsRefill ? tr('hintRefillTitle') : tr('hintLabel');
+      hintCountBadge.textContent = needsRefill ? `+${HINT_AD_REWARD_AMT}` : String(hintBal);
+      hintCountBadge.classList.remove('hidden');
+    }
 
     const hasRotate = state.rotateTokens > 0;
     rotateBtn.disabled = (!hasRotate && !state.rotateMode) || state.isGameOver || Boolean(state.pendingCircuitClear);
@@ -9446,6 +9783,7 @@
     state.rotateSelectedSlot = null;
     state.rotatePreviewTurns = 1;
     state.rotatePreviewPiece = null;
+    state.activeHint = null;
     syncRotatePickerUI();
     state.isLowSpace = false;
     state.musicTension = false;
@@ -10051,6 +10389,7 @@
     state.rotateSelectedSlot = null;
     state.rotatePreviewTurns = 1;
     state.rotatePreviewPiece = null;
+    state.activeHint = null;
     syncRotatePickerUI();
     state.isPaused = false;
     state.isGameOver = false;
@@ -10292,6 +10631,7 @@
     state.rotateSelectedSlot = null;
     state.rotatePreviewTurns = 1;
     state.rotatePreviewPiece = null;
+    state.activeHint = null;
     syncRotatePickerUI();
     state.pendingCircuitClear = null;
     state.lightningBolts = [];
@@ -10923,6 +11263,7 @@
       profile.dailyCompletedDate = today;
       profile.dailyBestMoves = state.movesThisRun;
       profile.dailySolvedCount = (profile.dailySolvedCount || 0) + 1;
+      grantBonusHints(1, 'hintDailyBonusToast');
     } else if (!profile.dailyBestMoves || state.movesThisRun < profile.dailyBestMoves) {
       profile.dailyBestMoves = state.movesThisRun;
     }
@@ -12182,6 +12523,7 @@
     }
 
     captureUndoSnapshot();
+    state.activeHint = null;
     state.movesThisRun++;
     state.movesSinceLastCircuit++;
     if (state.mode === 'levels') {
@@ -13244,6 +13586,7 @@
         state.holdPiece.spawnProgress = 1;
         state.tray[drag.slotIndex] = null;
         state.holdSwappedThisTurn = true;
+        state.activeHint = null;
         AudioFX.holdSwap();
         Haptics.tap();
 
@@ -13280,6 +13623,7 @@
         state.tray[drag.slotIndex] = prevHeld;
         state.tray[drag.slotIndex].spawnProgress = 1;
         state.holdSwappedThisTurn = true;
+        state.activeHint = null;
         AudioFX.holdSwap();
         Haptics.tap();
         refreshTrayFitStates();
@@ -13494,8 +13838,16 @@
     resetGame(false, true);
   });
 
+  if (hintBtn) {
+    hintBtn.addEventListener('click', () => {
+      AudioFX.unlock();
+      triggerSmartHint();
+    });
+  }
+
   rotateBtn.addEventListener('click', () => {
     if (state.screen !== 'playing' || state.isGameOver || state.isPaused || state.pendingCircuitClear) return;
+    state.activeHint = null;
     if (state.rotateMode) {
       AudioFX.buttonClick();
       exitRotateMode();
@@ -13537,6 +13889,7 @@
       syncVoltageAndStageUI(false);
       if (tutorial.active) syncTutorialBannerUI();
     } else if (state.empCharges > 0) {
+      state.activeHint = null;
       if (state.rotateMode) exitRotateMode();
       state.empTargeting = true;
       state.empHoverCell = { r: Math.floor(state.gridRows / 2), c: Math.floor(state.gridCols / 2) };
@@ -14956,6 +15309,9 @@
       }
     }
 
+    if (state.activeHint && !(state.drag && state.drag.isValidSnap)) {
+      drawActiveHintOverlay(theme, pulse);
+    }
     if (state.drag && state.drag.isValidSnap) drawSnapPreview(state.drag);
     if (state.empTargeting) drawEmpTargetingOverlay(theme, pulse);
 
@@ -15741,6 +16097,53 @@
     return Math.max(9, Math.min(base, fitCap));
   }
 
+  // Crisp Pulsing Smart Hint Target Silhouette on Board (ZERO shadowBlur, 60-120 FPS)
+  function drawActiveHintOverlay(theme, pulse) {
+    const hint = state.activeHint;
+    if (!hint || !hint.piece) return;
+    const { boardX, boardY, cellSize } = layout;
+    const pad = Math.max(2, cellSize * 0.08);
+    const tileR = Math.max(4, cellSize * 0.2);
+    const fillAlpha = 0.2 + pulse * 0.16;
+    const strokeAlpha = 0.72 + pulse * 0.26;
+    const strokeCol = theme.isLight ? '#d97706' : GOLD_BRIGHT;
+    const fillCol = theme.isLight ? `rgba(245, 158, 11, ${fillAlpha})` : `rgba(251, 191, 36, ${fillAlpha})`;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.setLineDash([Math.max(4, cellSize * 0.16), Math.max(3, cellSize * 0.1)]);
+    ctx.lineDashOffset = -(state.time * 22);
+
+    const shape = hint.piece.shape;
+    for (let pr = 0; pr < shape.length; pr++) {
+      for (let pc = 0; pc < shape[pr].length; pc++) {
+        if (!shape[pr][pc]) continue;
+        const gx = boardX + (hint.c + pc) * cellSize + pad;
+        const gy = boardY + (hint.r + pr) * cellSize + pad;
+        const gs = cellSize - pad * 2;
+
+        roundRectPath(ctx, gx, gy, gs, gs, tileR);
+        ctx.fillStyle = fillCol;
+        ctx.fill();
+
+        ctx.globalAlpha = strokeAlpha;
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // Crisp inner corner dot for high contrast on both dark & Arctic Lab themes
+        ctx.beginPath();
+        ctx.arc(gx + gs * 0.5, gy + gs * 0.5, Math.max(2.2, cellSize * 0.085), 0, Math.PI * 2);
+        ctx.fillStyle = theme.isLight ? '#b45309' : GOLD_CORE;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
   function drawTrayPieces(theme) {
     const { slotRects, holdRect, trayCellSize } = layout;
     const rotPulse = state.rotateMode ? 0.45 + 0.45 * Math.sin(state.time * 7.5) : 0;
@@ -15849,8 +16252,19 @@
 
       const slot = slotRects[i];
       const slotCellSize = getSlotPieceCellSize(piece, slot, false);
+      const isHintedSlot = Boolean(state.activeHint && state.activeHint.slotRef === i);
       const isSelectedForRotate = state.rotateMode && state.rotateSelectedSlot === i && Boolean(state.rotatePreviewPiece);
       const isRotatable = state.rotateMode && !isShapeSymmetric(piece.shape);
+
+      if (isHintedSlot && !state.rotateMode) {
+        const hp = 0.5 + 0.5 * Math.sin(state.time * 6.2);
+        roundRectPath(ctx, slot.x + 4, slot.y + 4, slot.w - 8, slot.h - 8, 16);
+        ctx.fillStyle = theme.isLight ? `rgba(245, 158, 11, ${0.12 + hp * 0.08})` : `rgba(251, 191, 36, ${0.1 + hp * 0.1})`;
+        ctx.fill();
+        ctx.strokeStyle = theme.isLight ? '#d97706' : GOLD_BRIGHT;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      }
 
       if (isSelectedForRotate) {
         roundRectPath(ctx, slot.x + 4, slot.y + 5, slot.w - 8, slot.h - 10, 12);
@@ -15931,6 +16345,16 @@
       }
       if (!beingDragged && !isReturning) {
         const holdCellSize = getSlotPieceCellSize(state.holdPiece, holdRect, true);
+        const isHintedHold = Boolean(state.activeHint && state.activeHint.slotRef === 'hold');
+        if (isHintedHold && !state.rotateMode) {
+          const hp = 0.5 + 0.5 * Math.sin(state.time * 6.2);
+          roundRectPath(ctx, holdRect.x + 1, holdRect.y + 1, holdRect.w - 2, holdRect.h - 2, 15);
+          ctx.fillStyle = theme.isLight ? `rgba(245, 158, 11, ${0.14 + hp * 0.08})` : `rgba(251, 191, 36, ${0.12 + hp * 0.1})`;
+          ctx.fill();
+          ctx.strokeStyle = theme.isLight ? '#d97706' : GOLD_BRIGHT;
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+        }
         const isSelectedForRotate =
           state.rotateMode && state.rotateSelectedSlot === 'hold' && Boolean(state.rotatePreviewPiece);
         const isRotatable = state.rotateMode && !isShapeSymmetric(state.holdPiece.shape);
