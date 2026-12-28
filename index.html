@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cyan">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#08101e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Circuit Line" />
+  <title>Circuit Line</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app" class="app on-start-screen">
+    <!-- Row 1: Pure Game Top Bar (Chunky Crown Best | Borderless Hero Score | 3D Sound & Pause) -->
+    <header class="hud" aria-label="Game HUD">
+      <div class="hud-left">
+        <div id="bestPill" class="hud-best-pill best-pill" aria-label="Best Score">
+          <svg class="crown-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 2h14v2H5v-2z" />
+          </svg>
+          <span id="bestScoreValue" class="hud-best-val">0</span>
+        </div>
+
+        <div id="zenModePill" class="hud-best-pill zen-pill hidden" aria-label="Chill Mode">
+          <span class="hud-best-val zen-infinity">∞</span>
+        </div>
+      </div>
+
+      <div class="hud-center" aria-label="Live Score">
+        <div class="hero-score-value-wrap">
+          <span id="heroNewBestBadge" class="hero-new-best-badge hidden" aria-live="polite">
+            <svg class="crown-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 2h14v2H5v-2z" />
+            </svg>
+            <span data-i18n="newBestChip">NEW BEST</span>
+          </span>
+          <span id="scoreValue" class="hero-score-value">0</span>
+          <span id="scoreDeltaBadge" class="score-delta-badge" aria-hidden="true">+0</span>
+        </div>
+
+        <div class="hero-context-pills">
+          <div id="rushTimerPill" class="hero-timer-pill timer-pill hidden" aria-label="Rush Countdown Timer">
+            <svg class="hero-timer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="13" r="8" />
+              <path d="M12 9v4l2.5 2M9 2h6" />
+            </svg>
+            <span id="rushTimerValue" class="hero-timer-val">1:30</span>
+          </div>
+
+          <div id="dailyMovesPill" class="hero-context-pill hidden" aria-label="Daily Moves Counter">
+            <span class="hero-ctx-label" data-i18n="moves">MOVES</span>
+            <span id="dailyMovesValue" class="hero-ctx-val">0</span>
+          </div>
+
+          <div id="levelMovesPill" class="hero-context-pill hidden" aria-label="Level Moves Remaining">
+            <span class="hero-ctx-label" data-i18n="movesLeft">LEFT</span>
+            <span id="levelMovesValue" class="hero-ctx-val">20</span>
+          </div>
+
+          <div id="challengeTargetPill" class="hero-context-pill challenge-pill hidden" aria-label="Friend Challenge Target">
+            <span class="hero-ctx-label" data-i18n="challengeTarget">TARGET</span>
+            <span id="challengeTargetValue" class="hero-ctx-val">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button
+          id="muteBtn"
+          class="icon-btn"
+          type="button"
+          aria-label="Toggle Sound"
+          aria-pressed="false"
+        >
+          <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg class="icon-sound-off hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+
+        <button
+          id="pauseBtn"
+          class="icon-btn"
+          type="button"
+          aria-label="Pause Game"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="4.2" height="16" rx="1.8" />
+            <rect x="13.8" y="4" width="4.2" height="16" rx="1.8" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Row 2: Chunky Segmented Energy Capsule Tube & 3D-Lip Tactical Powerups -->
+    <section class="voltage-strip" aria-label="Stage, Energy Capsule, Rotate, Undo and EMP">
+      <div class="voltage-left">
+        <div id="stageBadge" class="stage-badge">LVL 1</div>
+
+        <div id="overloadBadge" class="overload-badge hidden" aria-label="Overload 2x Active">2x</div>
+
+        <div id="comboHudBadge" class="strip-pill combo-hud-badge hidden" aria-label="Active Combo Streak">
+          <span id="comboHudValue" class="strip-pill-val">x2</span>
+        </div>
+      </div>
+
+      <div id="voltageTrack" class="voltage-capsule" aria-label="Overdrive Energy Cells">
+        <svg class="capsule-bolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z" />
+        </svg>
+        <div id="voltageCells" class="voltage-cells" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"></div>
+      </div>
+
+      <div class="voltage-tools">
+        <button
+          id="rotateBtn"
+          class="tool-btn rotate-btn"
+          type="button"
+          aria-label="Rotate piece 90 degrees"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
+          <span id="rotateCountBadge" class="tool-count-badge">2</span>
+        </button>
+
+        <button
+          id="undoBtn"
+          class="undo-btn"
+          type="button"
+          disabled
+          aria-label="Undo last move"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14L4 9l5-5" />
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+          </svg>
+        </button>
+
+        <button
+          id="empBtn"
+          class="emp-btn"
+          type="button"
+          disabled
+          aria-label="EMP Bomb charging"
+        >
+          <svg class="emp-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z" />
+          </svg>
+          <span id="empBtnLabel">EMP</span>
+          <span id="empCountBadge" class="emp-count-badge hidden">0</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Adventure / Levels Centered Title Header + Objective Chips (visible only in Levels mode) -->
+    <section id="levelObjStrip" class="level-obj-strip hidden" aria-label="Level Header and Objectives">
+      <h2 id="levelTitleHeader" class="level-title-header">Level 1</h2>
+      <div id="levelObjChips" class="level-obj-chips"></div>
+    </section>
+
+    <!-- Interactive 5-Step FTUE Tutorial Banner (Ultra-compact, zero backdrop-filter) -->
+    <section id="ftueBanner" class="ftue-banner hidden" role="status" aria-live="polite">
+      <div class="ftue-banner-left">
+        <div class="ftue-steps-dots" aria-hidden="true">
+          <span class="ftue-dot" data-ftue-step="1"></span>
+          <span class="ftue-dot" data-ftue-step="2"></span>
+          <span class="ftue-dot" data-ftue-step="3"></span>
+          <span class="ftue-dot" data-ftue-step="4"></span>
+          <span class="ftue-dot" data-ftue-step="5"></span>
+        </div>
+        <span id="ftueText" class="ftue-text">Drag the block to clear the row!</span>
+      </div>
+      <button id="ftueSkipBtn" class="ftue-skip-btn" type="button" data-i18n="ftueSkip">Skip</button>
+    </section>
+
+    <!-- Main Canvas Stage -->
+    <main class="stage">
+      <canvas id="gameCanvas" aria-label="Circuit Line puzzle board"></canvas>
+
+      <!-- Just-in-Time First-Encounter Mini Tip Card (Non-blocking, zero backdrop-filter) -->
+      <div id="firstSeenTip" class="first-seen-tip hidden" role="status" aria-live="polite">
+        <span id="firstSeenTipIcon" class="first-seen-icon" aria-hidden="true">✨</span>
+        <div class="first-seen-copy">
+          <strong id="firstSeenTipTitle" class="first-seen-title"></strong>
+          <span id="firstSeenTipBody" class="first-seen-body"></span>
+        </div>
+        <button id="firstSeenTipClose" class="first-seen-close" type="button" aria-label="Close">×</button>
+      </div>
+
+      <!-- Interactive Rotate Direction Picker (Floating above tray, zero layout shift) -->
+      <div id="rotatePickerBar" class="rotate-picker-bar hidden" role="toolbar" aria-label="Rotate direction controls">
+        <button id="rotCcwBtn" class="rot-dir-btn" type="button" aria-label="Rotate left 90 degrees">
+          <span class="rot-arrow" aria-hidden="true">↺</span>
+          <span>-90°</span>
+        </button>
+        <span id="rotAngleLabel" class="rot-angle-pill">+90°</span>
+        <button id="rotCwBtn" class="rot-dir-btn" type="button" aria-label="Rotate right 90 degrees">
+          <span class="rot-arrow" aria-hidden="true">↻</span>
+          <span>+90°</span>
+        </button>
+        <button id="rotConfirmBtn" class="rot-confirm-btn" type="button">
+          <span aria-hidden="true">✓</span>
+          <span data-i18n="rotApply">Apply</span>
+        </button>
+        <button id="rotCancelBtn" class="rot-cancel-btn" type="button" aria-label="Cancel">×</button>
+      </div>
+    </main>
+
+    <!-- Full-Screen Borderless "Live Circuit" Start Screen / Home Screen -->
+    <div id="startOverlay" class="overlay start-screen" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+      <!-- Dedicated Full-Viewport Live PCB Circuit Background (runs ONLY on Start Screen, 0 shadowBlur) -->
+      <canvas id="menuBgCanvas" class="menu-bg-canvas" aria-hidden="true"></canvas>
+
+      <div class="home-shell">
+        <!-- Top Bar: Left (Best & Streak Pills) | Right (Sound, Style, Settings Icons) -->
+        <header class="home-topbar">
+          <div class="home-stats-group">
+            <div class="home-stat-pill">
+              <svg class="crown-icon amber-text" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 2h14v2H5v-2z" />
+              </svg>
+              <span class="home-stat-label" data-i18n="best">BEST</span>
+              <strong id="startBestValue" class="home-stat-val">0</strong>
+            </div>
+
+            <div class="home-stat-pill streak-pill">
+              <svg class="flame-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M13.5 2.5c.3 3.2-1.8 5.2-3.4 6.8-1.4 1.4-2.6 2.8-2.6 5.2a5.5 5.5 0 0 0 11 0c0-3.1-1.9-5.8-3.4-7.6-.3 1.4-1.2 2.4-2.1 2.7.8-2.2 1.1-4.8.5-7.1z" />
+              </svg>
+              <strong id="startStreakValue" class="home-stat-val">1d</strong>
+              <span class="home-stat-label" data-i18n="streak">STREAK</span>
+            </div>
+          </div>
+
+          <div class="home-top-actions">
+            <button id="startSoundBtn" class="home-icon-btn" type="button" aria-label="Sound" aria-pressed="false">
+              <svg class="start-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+              <svg class="start-sound-off hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <line x1="23" y1="9" x2="17" y2="15" />
+                <line x1="17" y1="9" x2="23" y2="15" />
+              </svg>
+            </button>
+
+            <button id="startThemesBtn" class="home-icon-btn" type="button" aria-label="Themes & Style">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="9.2" cy="9.5" r="1.25" fill="currentColor" />
+                <circle cx="14.8" cy="9.5" r="1.25" fill="currentColor" />
+                <circle cx="9.2" cy="14.5" r="1.25" fill="currentColor" />
+                <path d="M14.5 14.2a2 2 0 0 1 2 2" />
+              </svg>
+            </button>
+
+            <button id="startSettingsBtn" class="home-icon-btn" type="button" aria-label="Settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Center Stage: Hero Logo + 5 Icon-Rich Mode Cards + Clean Play/Resume CTA -->
+        <div class="home-center">
+          <div class="home-hero">
+            <!-- Signature Cyan & Gold Dual-Terminal Microchip Emblem -->
+            <svg class="hero-emblem-svg" viewBox="0 0 200 56" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="heroBusGrad" x1="22" y1="28" x2="178" y2="28" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#22d3ee" />
+                  <stop offset="50%" stop-color="#fde68a" />
+                  <stop offset="100%" stop-color="#22d3ee" />
+                </linearGradient>
+                <linearGradient id="heroChipGrad" x1="82" y1="10" x2="118" y2="46" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#fef08a" />
+                  <stop offset="52%" stop-color="#f59e0b" />
+                  <stop offset="100%" stop-color="#b45309" />
+                </linearGradient>
+              </defs>
+              <!-- Connecting electric bus lines -->
+              <path d="M30 28 H82 M118 28 H170" stroke="url(#heroBusGrad)" stroke-width="3.6" stroke-linecap="round" />
+              <path d="M52 28 L60 18 H78 M148 28 L140 38 H122" stroke="#22d3ee" stroke-opacity="0.52" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              <!-- Left Terminal Node (Power Source) -->
+              <circle cx="24" cy="28" r="14" fill="#22d3ee" fill-opacity="0.16" />
+              <circle cx="24" cy="28" r="9.5" fill="#082f49" stroke="#22d3ee" stroke-width="2.5" />
+              <path d="M25.2 21.8 L20.5 28.6 H24.1 L22.9 34.2 L27.6 27.4 H24 L25.2 21.8 Z" fill="#a5f3fc" />
+              <!-- Center Golden Microchip -->
+              <path d="M92 6 V11 M100 6 V11 M108 6 V11 M92 45 V50 M100 45 V50 M108 45 V50" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" />
+              <rect x="82" y="10" width="36" height="36" rx="9" fill="url(#heroChipGrad)" stroke="#fef3c7" stroke-width="2" />
+              <rect x="90" y="18" width="20" height="20" rx="4.5" fill="#451a03" fill-opacity="0.34" stroke="#fef3c7" stroke-opacity="0.65" stroke-width="1.3" />
+              <circle cx="100" cy="28" r="3.6" fill="#fef9c3" />
+              <!-- Right Terminal Node (Target Socket) -->
+              <circle cx="176" cy="28" r="14" fill="#22d3ee" fill-opacity="0.16" />
+              <circle cx="176" cy="28" r="9.5" fill="#082f49" stroke="#22d3ee" stroke-width="2.5" />
+              <circle cx="176" cy="28" r="4" fill="#a5f3fc" />
+            </svg>
+
+            <h1 id="startTitle" class="home-title">CIRCUIT LINE</h1>
+            <p class="home-tagline" data-i18n="tagline">Bridge the terminals. Ignite the grid.</p>
+          </div>
+
+          <!-- Icon-Rich 5-Mode Selector (Single Row on Tablet Landscape, Symmetric 3+2 on Portrait Phone) -->
+          <div class="home-modes-wrap">
+            <div class="home-mode-grid" role="tablist" aria-label="Game Mode">
+              <!-- 1. Classic -->
+              <button id="modeClassicBtn" class="home-mode-card span-2 active" type="button" role="tab" aria-selected="true" data-mode="classic">
+                <span class="mode-icon-wrap icon-classic" aria-hidden="true">
+                  <svg viewBox="0 0 36 36" fill="none">
+                    <circle class="svg-ring" cx="18" cy="18" r="11.5" stroke="#22d3ee" stroke-width="2.4" stroke-dasharray="14 5" />
+                    <circle class="svg-node" cx="8" cy="18" r="3.2" fill="#22d3ee" stroke="#e0f2fe" stroke-width="1.2" />
+                    <circle class="svg-node" cx="28" cy="18" r="3.2" fill="#22d3ee" stroke="#e0f2fe" stroke-width="1.2" />
+                    <rect class="svg-chip" x="13.5" y="13.5" width="9" height="9" rx="2.4" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.3" />
+                  </svg>
+                </span>
+                <span class="mode-card-name" data-i18n="modeClassic">Classic</span>
+              </button>
+
+              <!-- 2. Rush -->
+              <button id="modeRushBtn" class="home-mode-card span-2" type="button" role="tab" aria-selected="false" data-mode="rush">
+                <span class="mode-icon-wrap icon-rush" aria-hidden="true">
+                  <svg viewBox="0 0 36 36" fill="none">
+                    <path class="svg-watch" d="M15 6 H21 M18 6 V9 M26 10 L28.5 7.5" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" />
+                    <circle class="svg-watch-ring" cx="18" cy="20" r="10.5" stroke="#38bdf8" stroke-width="2.4" fill="#0ea5e9" fill-opacity="0.12" />
+                    <path class="svg-bolt" d="M19.2 13.5 L14.4 20.4 H18.2 L16.8 26.5 L22 19.3 H18.2 L19.2 13.5 Z" fill="#fbbf24" />
+                  </svg>
+                </span>
+                <span class="mode-card-name" data-i18n="modeRush">Rush</span>
+              </button>
+
+              <!-- 3. Levels -->
+              <button id="modeLevelsBtn" class="home-mode-card span-2" type="button" role="tab" aria-selected="false" data-mode="levels">
+                <span class="mode-icon-wrap icon-levels" aria-hidden="true">
+                  <svg viewBox="0 0 36 36" fill="none">
+                    <path class="svg-curve" d="M9 26 C15 26 12 18 18 18 C24 18 21 10 27 10" stroke="#fb923c" stroke-width="2.8" stroke-linecap="round" />
+                    <circle class="svg-dot-1" cx="9" cy="26" r="3.4" fill="#f97316" stroke="#ffedd5" stroke-width="1.3" />
+                    <circle class="svg-dot-2" cx="18" cy="18" r="3.6" fill="#fbbf24" stroke="#fef9c3" stroke-width="1.3" />
+                    <circle class="svg-dot-3" cx="27" cy="10" r="3.8" fill="#fde047" stroke="#ffffff" stroke-width="1.3" />
+                  </svg>
+                </span>
+                <span class="mode-card-name" data-i18n="modeLevels">Levels</span>
+                <span id="levelsProgressBadge" class="mode-corner-badge level-badge">1</span>
+              </button>
+
+              <!-- 4. Daily -->
+              <button id="modeDailyBtn" class="home-mode-card span-3" type="button" role="tab" aria-selected="false" data-mode="daily">
+                <span class="mode-icon-wrap icon-daily" aria-hidden="true">
+                  <svg viewBox="0 0 36 36" fill="none">
+                    <rect class="svg-cal-box" x="7" y="9" width="22" height="20" rx="4.5" stroke="#2dd4bf" stroke-width="2.3" fill="#14b8a6" fill-opacity="0.12" />
+                    <path class="svg-cal-top" d="M13 6.5 V11 M23 6.5 V11 M7 15 H29" stroke="#2dd4bf" stroke-width="2.1" stroke-linecap="round" />
+                    <path class="svg-cal-check" d="M13.5 21.8 L16.7 24.8 L22.8 18.5" stroke="#34d399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                <span class="mode-card-name" data-i18n="modeDaily">Daily</span>
+                <span id="dailySolvedBadge" class="daily-check hidden" aria-label="Completed">✓</span>
+              </button>
+
+              <!-- 5. Chill (Zen) -->
+              <button id="modeZenBtn" class="home-mode-card span-3" type="button" role="tab" aria-selected="false" data-mode="zen">
+                <span class="mode-icon-wrap icon-zen" aria-hidden="true">
+                  <svg viewBox="0 0 36 36" fill="none">
+                    <path class="svg-inf" d="M13 23.5 C9.4 23.5 7 21 7 18 C7 15 9.4 12.5 13 12.5 C16.5 12.5 19.5 23.5 23 23.5 C26.6 23.5 29 21 29 18 C29 15 26.6 12.5 23 12.5 C19.5 12.5 16.5 23.5 13 23.5 Z" stroke="#c084fc" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                    <circle class="svg-inf-dot" cx="11.5" cy="18" r="1.8" fill="#e9d5ff" />
+                    <circle class="svg-inf-dot" cx="24.5" cy="18" r="1.8" fill="#a5b4fc" />
+                  </svg>
+                </span>
+                <span class="mode-card-name" data-i18n="modeZen">Chill</span>
+              </button>
+            </div>
+
+            <!-- Fixed-Height Thumb-Friendly Context Strip (ZERO vertical layout shift across all 5 modes!) -->
+            <div id="homeContextStrip" class="home-context-strip" aria-label="Mode Configuration">
+              <!-- Classic & Chill: Single-row 5-button segmented grid-size bar -->
+              <div id="gridSizeSection" class="strip-slot">
+                <div id="gridPresetRow" class="strip-segmented grid-5" role="radiogroup" aria-label="Grid Size"></div>
+              </div>
+
+              <!-- Rush: 3-button segmented duration bar (60s / 90s / 120s) -->
+              <div id="rushDurationSection" class="strip-slot hidden">
+                <div id="rushPresetRow" class="strip-segmented rush-3" role="radiogroup" aria-label="Rush Duration"></div>
+              </div>
+
+              <!-- Levels: Centered 1-line status + quick Level Select trigger -->
+              <button id="levelsContextPill" class="strip-status-pill strip-status-btn hidden" type="button">
+                <span id="levelsContextText" class="strip-status-text">Level 1 · Solve Puzzles</span>
+                <span class="strip-status-tag">
+                  <span data-i18n="modeLevels">Levels</span>
+                  <span aria-hidden="true">▸</span>
+                </span>
+              </button>
+
+              <!-- Daily: Centered 1-line status pill -->
+              <div id="dailyContextPill" class="strip-status-pill hidden" role="status">
+                <span id="dailyContextText" class="strip-status-text">Today's Circuit · Ready</span>
+                <span id="dailyContextDay" class="strip-status-tag">#1</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Clean Primary Play / Resume Action Group -->
+          <div id="homeCtaGroup" class="home-cta-group">
+            <button id="resumeRunBtn" class="primary-btn home-primary-btn resume-run-btn hidden" type="button">
+              <div class="resume-btn-top">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M7 5.25a1.25 1.25 0 0 1 1.9-1.07l11 6.75a1.25 1.25 0 0 1 0 2.14l-11 6.75A1.25 1.25 0 0 1 7 18.75V5.25z" />
+                </svg>
+                <span data-i18n="resumeRun">RESUME</span>
+              </div>
+              <span id="resumeRunSub" class="resume-btn-sub">Classic · 8×8 · Score 0</span>
+            </button>
+
+            <button id="playBtn" class="primary-btn home-primary-btn play-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M7 5.25a1.25 1.25 0 0 1 1.9-1.07l11 6.75a1.25 1.25 0 0 1 0 2.14l-11 6.75A1.25 1.25 0 0 1 7 18.75V5.25z" />
+              </svg>
+              <span id="playBtnLabel" data-i18n="play">PLAY</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Minimal Bottom Floating Dock: Stats | Challenge | Guide -->
+        <nav class="home-dock" aria-label="Quick Menu">
+          <button id="startBadgesBtn" class="dock-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="6" y1="20" x2="6" y2="14" />
+              <line x1="12" y1="20" x2="12" y2="8" />
+              <line x1="18" y1="20" x2="18" y2="4" />
+            </svg>
+            <span data-i18n="tabStats">Statistics</span>
+          </button>
+
+          <button id="openChallengeBtn" class="dock-btn dock-challenge" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 5 C5.2 5 5 6.4 5 8 V10 C5 11.2 4 12 3 12 C4 12 5 12.8 5 14 V16 C5 17.6 5.2 19 7 19" stroke="#fbbf24" />
+              <path d="M17 5 C18.8 5 19 6.4 19 8 V10 C19 11.2 20 12 21 12 C20 12 19 12.8 19 14 V16 C19 17.6 18.8 19 17 19" stroke="#fbbf24" />
+              <path d="M13.1 6.5 L9.4 12.5 H12.1 L10.9 17.5 L14.8 11.4 H12.1 L13.1 6.5 Z" fill="#fbbf24" stroke="none" />
+            </svg>
+            <span data-i18n="challengeFriend">Challenge</span>
+          </button>
+
+          <button id="startGuideBtn" class="dock-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.4 9.3a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.2-2.6 3.8" />
+              <circle cx="12" cy="17.2" r="0.85" fill="currentColor" stroke="none" />
+            </svg>
+            <span data-i18n="guide">Guide</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Pause Menu Overlay -->
+    <div id="pauseOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <div class="modal">
+        <div class="modal-glow" aria-hidden="true"></div>
+        <h2 id="pauseTitle" class="modal-title" data-i18n="paused">PAUSED</h2>
+        <p id="pauseModeLabel" class="modal-subtitle">Circuit Line</p>
+
+        <div class="modal-actions">
+          <button id="resumeBtn" class="primary-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M7 5.25a1.25 1.25 0 0 1 1.9-1.07l11 6.75a1.25 1.25 0 0 1 0 2.14l-11 6.75A1.25 1.25 0 0 1 7 18.75V5.25z" />
+            </svg>
+            <span data-i18n="resume">Resume</span>
+          </button>
+
+          <button id="pauseClearBoardBtn" class="secondary-btn zen-clear-btn hidden" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="M6 6l1 14h10l1-14" />
+            </svg>
+            <span data-i18n="zenClearBoard">Clear Board</span>
+          </button>
+
+          <button id="pauseGuideBtn" class="secondary-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.4 9.3a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.2-2.6 3.8" />
+              <circle cx="12" cy="17.2" r="0.8" fill="currentColor" />
+            </svg>
+            <span data-i18n="guide">Guide</span>
+          </button>
+
+          <button id="pauseThemesBtn" class="secondary-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="9.5" cy="9.5" r="1.2" fill="currentColor" />
+              <circle cx="14.5" cy="9.5" r="1.2" fill="currentColor" />
+              <circle cx="9" cy="14" r="1.2" fill="currentColor" />
+            </svg>
+            <span data-i18n="themesAndSkins">Themes &amp; Skins</span>
+          </button>
+
+          <button id="pauseSettingsBtn" class="secondary-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            <span data-i18n="settings">Settings</span>
+          </button>
+
+          <button id="pauseRestartBtn" class="secondary-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            <span data-i18n="restart">Restart</span>
+          </button>
+
+          <button id="pauseHomeBtn" class="secondary-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5L12 3l9 7.5" />
+              <path d="M5 9.5V20h14V9.5" />
+            </svg>
+            <span data-i18n="mainMenu">Main Menu</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Customize Modal: Arena Themes (7) + Block Skins (5) -->
+    <div id="themesOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="themesTitle">
+      <div class="modal wide-modal">
+        <div class="modal-glow" aria-hidden="true"></div>
+        <div class="modal-header-row">
+          <h2 id="themesTitle" class="modal-title small-title" data-i18n="customizeTitle">CUSTOMIZE</h2>
+          <button id="closeThemesBtn" class="close-x-btn" type="button" aria-label="Close">×</button>
+        </div>
+
+        <div class="subtab-bar" role="tablist">
+          <button id="tabThemesBtn" class="subtab-btn active" type="button" role="tab" aria-selected="true" data-i18n="tabThemes">
+            Arena Themes
+          </button>
+          <button id="tabSkinsBtn" class="subtab-btn" type="button" role="tab" aria-selected="false" data-i18n="tabSkins">
+            Block Skins
+          </button>
+        </div>
+
+        <div id="themeGrid" class="theme-grid"></div>
+        <div id="skinGrid" class="theme-grid hidden"></div>
+      </div>
+    </div>
+
+    <!-- Settings Modal (Separate Music & SFX Controls + Comfort & Language) -->
+    <div id="settingsOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal wide-modal">
+        <div class="modal-glow" aria-hidden="true"></div>
+        <div class="modal-header-row">
+          <h2 id="settingsTitle" class="modal-title small-title" data-i18n="settingsTitle">SETTINGS</h2>
+          <button id="closeSettingsBtn" class="close-x-btn" type="button" aria-label="Close">×</button>
+        </div>
+
+        <div class="settings-list">
+          <!-- Language Toggle -->
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="language">Language</span>
+            <div class="lang-switch">
+              <button id="langTrBtn" class="lang-btn" type="button">TR</button>
+              <button id="langEnBtn" class="lang-btn" type="button">EN</button>
+            </div>
+          </div>
+
+          <!-- Music Volume + Toggle -->
+          <div class="setting-row column-row">
+            <div class="setting-top">
+              <div class="setting-title-inline">
+                <span class="setting-label" data-i18n="musicAudio">Music</span>
+                <strong id="musicVolVal" class="setting-val">55%</strong>
+              </div>
+              <button id="setMusicToggle" class="toggle-pill" type="button" role="switch" aria-checked="true">
+                <span class="toggle-knob"></span>
+              </button>
+            </div>
+            <input id="musicVolSlider" class="range-slider" type="range" min="0" max="100" step="5" value="55" />
+          </div>
+
+          <!-- Music Style (3 Lightweight Web Audio Presets) -->
+          <div class="setting-row column-row">
+            <div class="setting-top">
+              <span class="setting-label" data-i18n="musicStyle">Music Style</span>
+            </div>
+            <div class="music-style-row" role="radiogroup" aria-label="Music Style">
+              <button id="musicStyleCalmBtn" class="music-style-btn active" type="button" role="radio" aria-checked="true" data-i18n="musicStyleCalm">
+                Calm / Lo-Fi
+              </button>
+              <button id="musicStyleCyberBtn" class="music-style-btn" type="button" role="radio" aria-checked="false" data-i18n="musicStyleCyber">
+                Cyber / Synth
+              </button>
+              <button id="musicStyleFocusBtn" class="music-style-btn" type="button" role="radio" aria-checked="false" data-i18n="musicStyleFocus">
+                Focus / Minimal
+              </button>
+            </div>
+          </div>
+
+          <!-- Game SFX Volume + Toggle -->
+          <div class="setting-row column-row">
+            <div class="setting-top">
+              <div class="setting-title-inline">
+                <span class="setting-label" data-i18n="sfxAudio">Game SFX</span>
+                <strong id="sfxVolVal" class="setting-val">80%</strong>
+              </div>
+              <button id="setSfxToggle" class="toggle-pill" type="button" role="switch" aria-checked="true">
+                <span class="toggle-knob"></span>
+              </button>
+            </div>
+            <input id="sfxVolSlider" class="range-slider" type="range" min="0" max="100" step="5" value="80" />
+          </div>
+
+          <!-- Touch Offset Slider -->
+          <div class="setting-row column-row">
+            <div class="setting-top">
+              <span class="setting-label" data-i18n="touchOffset">Touch Finger Offset</span>
+              <strong id="touchOffsetVal" class="setting-val">60px</strong>
+            </div>
+            <input id="touchOffsetSlider" class="range-slider" type="range" min="20" max="110" step="5" value="60" />
+          </div>
+
+          <!-- Haptic Vibration -->
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="haptics">Haptic Vibration</span>
+            <button id="setHapticsToggle" class="toggle-pill" type="button" role="switch" aria-checked="true">
+              <span class="toggle-knob"></span>
+            </button>
+          </div>
+
+          <!-- Screen Shake -->
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="screenShake">Screen Shake</span>
+            <button id="setShakeToggle" class="toggle-pill" type="button" role="switch" aria-checked="true">
+              <span class="toggle-knob"></span>
+            </button>
+          </div>
+
+          <!-- Background Animation -->
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label" data-i18n="bgAnimation">Background Animation</span>
+              <span class="setting-hint" data-i18n="bgAnimationHint">Reactive in-game circuit waves</span>
+            </div>
+            <button id="setBgAnimToggle" class="toggle-pill" type="button" role="switch" aria-checked="true">
+              <span class="toggle-knob"></span>
+            </button>
+          </div>
+
+          <!-- Graphics / Performance Quality -->
+          <div class="setting-row column-row">
+            <div class="setting-top">
+              <div class="setting-info">
+                <span class="setting-label" data-i18n="graphicsQuality">Graphics Quality</span>
+                <span class="setting-hint" data-i18n="graphicsQualityHint">Smoother effects for older devices</span>
+              </div>
+            </div>
+            <div class="music-style-row two-col" role="radiogroup" aria-label="Graphics Quality">
+              <button id="gfxHighBtn" class="music-style-btn active" type="button" role="radio" aria-checked="true" data-i18n="gfxHigh">
+                High
+              </button>
+              <button id="gfxPerfBtn" class="music-style-btn" type="button" role="radio" aria-checked="false" data-i18n="gfxPerf">
+                Performance
+              </button>
+            </div>
+          </div>
+
+          <!-- Colorblind Mode -->
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label" data-i18n="colorblind">Colorblind Mode</span>
+              <span class="setting-hint" data-i18n="colorblindHint">Distinct geometric patterns on each block color</span>
+            </div>
+            <button id="setColorblindToggle" class="toggle-pill" type="button" role="switch" aria-checked="false">
+              <span class="toggle-knob"></span>
+            </button>
+          </div>
+
+          <!-- Reduced Motion -->
+          <div class="setting-row">
+            <div class="setting-info">
+              <span class="setting-label" data-i18n="reducedMotion">Reduced Motion</span>
+              <span class="setting-hint" data-i18n="reducedMotionHint">Disables shake, flashes &amp; heavy animations</span>
+            </div>
+            <button id="setReducedMotionToggle" class="toggle-pill" type="button" role="switch" aria-checked="false">
+              <span class="toggle-knob"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Redesigned Statistics & Badges Modal -->
+    <div id="badgesOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="badgesTitle">
+      <div class="modal wide-modal">
+        <div class="modal-glow" aria-hidden="true"></div>
+        <div class="modal-header-row">
+          <h2 id="badgesTitle" class="modal-title small-title" data-i18n="statsBadges">STATS &amp; BADGES</h2>
+          <button id="closeBadgesBtn" class="close-x-btn" type="button" aria-label="Close">×</button>
+        </div>
+
+        <div class="subtab-bar" role="tablist">
+          <button id="tabStatsBtn" class="subtab-btn active" type="button" role="tab" aria-selected="true" data-i18n="tabStats">
+            Statistics
+          </button>
+          <button id="tabBadgesBtn" class="subtab-btn" type="button" role="tab" aria-selected="false" data-i18n="tabBadges">
+            Badges
+          </button>
+        </div>
+
+        <div id="statsCardsGrid" class="stats-cards-grid"></div>
+        <div id="badgesList" class="badges-list hidden"></div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+      <div class="modal">
+        <div class="modal-glow" aria-hidden="true"></div>
+        <div id="newBestBadge" class="new-best-badge hidden" data-i18n="newBestScore">NEW BEST SCORE</div>
+        <h2 id="gameOverTitle" class="modal-title" data-i18n="gameOver">GAME OVER</h2>
+        <p id="gameOverSubtitle" class="modal-subtitle" data-i18n="noMoves">No moves remaining</p>
+
+        <div class="modal-stats">
+          <div class="stat-card">
+            <span class="stat-label" data-i18n="score">SCORE</span>
+            <span id="finalScoreValue" class="stat-value">0</span>
+          </div>
+          <div class="stat-card stat-best">
+            <span class="stat-label" data-i18n="best">BEST</span>
+            <span id="finalBestValue" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <div id="gameOverBreakdown" class="score-breakdown" aria-label="Score Breakdown">
+          <div class="breakdown-item">
+            <span class="breakdown-label" data-i18n="breakBase">Blocks</span>
+            <strong id="goBreakBase" class="breakdown-val">0</strong>
+          </div>
+          <div class="breakdown-item accent">
+            <span class="breakdown-label" data-i18n="breakCircuit">Circuit</span>
+            <strong id="goBreakCircuit" class="breakdown-val">0</strong>
+          </div>
+          <div class="breakdown-item gold">
+            <span class="breakdown-label" data-i18n="breakCombo">Max Combo</span>
+            <strong id="goBreakCombo" class="breakdown-val">x1</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions compact-actions">
+          <button
+            id="reviveBtn"
+            class="revive-btn"
+            type="button"
+            data-ad-hook="rewarded-revive"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z" />
+            </svg>
+            <span id="reviveBtnLabel" data-i18n="reviveEmp">REVIVE (EMP CLEAR)</span>
+          </button>
+
+          <button id="playAgainBtn" class="primary-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            <span id="playAgainBtnLabel" data-i18n="restart">Restart</span>
+          </button>
+
+          <div class="dual-btn-row">
+            <button id="gameOverChallengeBtn" class="secondary-btn challenge-share-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z" />
+              </svg>
+              <span data-i18n="challengeFriend">Challenge</span>
+            </button>
+
+            <button id="gameOverShareCardBtn" class="secondary-btn share-card-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" y1="2" x2="12" y2="15" />
+              </svg>
+              <span data-i18n="shareCard">Share Card</span>
+            </button>
+          </div>
+
+          <button id="gameOverHomeBtn" class="secondary-btn" type="button">
+            <span data-i18n="mainMenu">Main Menu</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily Circuit Complete Overlay -->
+    <div id="dailyCompleteOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dailyCompleteTitle">
+      <div class="modal">
+        <div class="modal-glow" aria-hidden="true"></div>
+        <div id="dailyCompleteBadge" class="new-best-badge">DAILY #1 ⚡</div>
+        <h2 id="dailyCompleteTitle" class="modal-title" data-i18n="dailyComplete">DAILY COMPLETE!</h2>
+        <p id="dailyCompleteSubtitle" class="modal-subtitle" data-i18n="dailySolvedSub">Circuit connected!</p>
+
+        <div class="modal-stats">
+          <div class="stat-card">
+            <span class="stat-label" data-i18n="moves">MOVES</span>
+            <span id="dailyFinalMovesValue" class="stat-value">0</span>
+          </div>
+          <div class="stat-card stat-best">
+            <span class="stat-label" data-i18n="best">BEST</span>
+            <span id="dailyBestMovesValue" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <div class="modal-actions compact-actions">
+          <button id="dailyShareTextBtn" class="primary-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <span data-i18n="shareResult">Share Result</span>
+          </button>
+
+          <button id="dailyShareCardBtn" class="secondary-btn share-card-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />
+              <polyline points="16 6 12 2 8 6" />
+              <line x1="12" y1="2" x2="12" y2="15" />
+            </svg>
+            <span data-i18n="shareCard">Share Card</span>
+          </button>
+
+          <div class="dual-btn-row">
+            <button id="dailyReplayBtn" class="secondary-btn" type="button">
+              <span data-i18n="replay">Replay</span>
+            </button>
+            <button id="dailyHomeBtn" class="secondary-btn" type="button">
+              <span data-i18n="mainMenu">Main Menu</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Select Modal (100 Escalating Adventure Levels) -->
+    <div id="levelSelectOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levelSelectTitle">
+      <div class="modal wide-modal level-select-modal">
+        <div class="modal-glow" aria-hidden="true"></div>
+        <div class="modal-header-row">
+          <div class="level-select-heading">
+            <h2 id="levelSelectTitle" class="modal-title small-title" data-i18n="selectLevel">LEVELS</h2>
+            <span id="totalStarsBadge" class="stars-total-pill">★ 0 / 300</span>
+          </div>
+          <button id="closeLevelSelectBtn" class="close-x-btn" type="button" aria-label="Close">×</button>
+        </div>
+
+        <div id="chapterTabsRow" class="chapter-tabs-row" role="tablist" aria-label="Level Chapters"></div>
+        <div id="chapterDescBar" class="chapter-desc-bar"></div>
+        <div id="levelGrid" class="level-grid"></div>
+      </div>
+    </div>
+
+    <!-- Level Complete Overlay -->
+    <div id="levelCompleteOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levelCompleteTitle">
+      <div class="modal">
+        <div class="modal-glow" aria-hidden="true"></div>
+        <div id="levelCompleteBadge" class="new-best-badge">LEVEL 1</div>
+        <h2 id="levelCompleteTitle" class="modal-title" data-i18n="levelComplete">LEVEL COMPLETE!</h2>
+
+        <div id="levelCompleteStars" class="stars-showcase" aria-label="Stars earned"></div>
+
+        <div class="modal-stats">
+          <div class="stat-card">
+            <span class="stat-label" data-i18n="score">SCORE</span>
+            <span id="levelFinalScoreValue" class="stat-value">0</span>
+          </div>
+          <div class="stat-card stat-best">
+            <span class="stat-label" data-i18n="movesLeft">LEFT</span>
+            <span id="levelRemainingMovesValue" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <div id="levelWinBreakdown" class="score-breakdown" aria-label="Score Breakdown">
+          <div class="breakdown-item">
+            <span class="breakdown-label" data-i18n="breakBase">Blocks</span>
+            <strong id="lvlBreakBase" class="breakdown-val">0</strong>
+          </div>
+          <div class="breakdown-item accent">
+            <span class="breakdown-label" data-i18n="breakCircuit">Circuit</span>
+            <strong id="lvlBreakCircuit" class="breakdown-val">0</strong>
+          </div>
+          <div class="breakdown-item gold">
+            <span class="breakdown-label" data-i18n="breakCombo">Max Combo</span>
+            <strong id="lvlBreakCombo" class="breakdown-val">x1</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions compact-actions">
+          <button id="nextLevelBtn" class="primary-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M7 5.25a1.25 1.25 0 0 1 1.9-1.07l11 6.75a1.25 1.25 0 0 1 0 2.14l-11 6.75A1.25 1.25 0 0 1 7 18.75V5.25z" />
+            </svg>
+            <span data-i18n="nextLevel">Next Level</span>
+          </button>
+
+          <div class="dual-btn-row">
+            <button id="levelCompleteReplayBtn" class="secondary-btn" type="button">
+              <span data-i18n="replay">Replay</span>
+            </button>
+            <button id="levelCompleteMapBtn" class="secondary-btn" type="button">
+              <span data-i18n="modeLevels">Levels</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Failed Overlay -->
+    <div id="levelFailedOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levelFailedTitle">
+      <div class="modal">
+        <div class="modal-glow" aria-hidden="true"></div>
+        <div id="levelFailedBadge" class="failed-badge">LEVEL 1</div>
+        <h2 id="levelFailedTitle" class="modal-title" data-i18n="levelFailed">LEVEL FAILED</h2>
+        <p id="levelFailedSubtitle" class="modal-subtitle" data-i18n="outOfMoves">Out of moves!</p>
+
+        <div id="levelFailedObjs" class="failed-objs-row"></div>
+
+        <div class="modal-actions compact-actions">
+          <button id="levelRetryBtn" class="primary-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+            <span data-i18n="retry">Retry</span>
+          </button>
+
+          <div class="dual-btn-row">
+            <button id="levelFailedMapBtn" class="secondary-btn" type="button">
+              <span data-i18n="modeLevels">Levels</span>
+            </button>
+            <button id="levelFailedHomeBtn" class="secondary-btn" type="button">
+              <span data-i18n="mainMenu">Main Menu</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Visual How to Play / Tile Glossary Modal -->
+    <div id="guideOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <div class="modal wide-modal guide-modal">
+        <div class="modal-glow" aria-hidden="true"></div>
+        <div class="modal-header-row">
+          <h2 id="guideTitle" class="modal-title small-title" data-i18n="guideTitle">HOW TO PLAY</h2>
+          <button id="closeGuideBtn" class="close-x-btn" type="button" aria-label="Close">×</button>
+        </div>
+
+        <div class="guide-scroll">
+          <div class="guide-section-header">
+            <div class="guide-section-title" data-i18n="guideBasicsTitle">BASICS</div>
+            <button id="replayTutorialBtn" class="replay-tutorial-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M7 5.25a1.25 1.25 0 0 1 1.9-1.07l11 6.75a1.25 1.25 0 0 1 0 2.14l-11 6.75A1.25 1.25 0 0 1 7 18.75V5.25z" />
+              </svg>
+              <span data-i18n="replayTutorial">Replay Tutorial</span>
+            </button>
+          </div>
+          <div id="guideBasicsList" class="guide-basics-list"></div>
+
+          <div class="guide-section-title" data-i18n="guideGlossaryTitle">SPECIAL TILES &amp; MECHANICS</div>
+          <div id="glossaryGrid" class="glossary-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Serverless Friend Challenge Code Modal -->
+    <div id="challengeOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="challengeTitle">
+      <div class="modal challenge-modal">
+        <div class="modal-glow" aria-hidden="true"></div>
+        <div class="modal-header-row">
+          <h2 id="challengeTitle" class="modal-title small-title" data-i18n="challengeModalTitle">FRIEND CHALLENGE</h2>
+          <button id="closeChallengeBtn" class="close-x-btn" type="button" aria-label="Close">×</button>
+        </div>
+
+        <p class="challenge-desc" data-i18n="challengeModalDesc">
+          Enter a friend’s code to play the exact same board &amp; piece sequence offline.
+        </p>
+
+        <div class="challenge-input-group">
+          <input
+            id="challengeCodeInput"
+            class="challenge-input"
+            type="text"
+            maxlength="32"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="CL-C8-49281-18450"
+          />
+          <div id="challengePreviewPill" class="challenge-preview-pill hidden"></div>
+        </div>
+
+        <button id="startChallengeBtn" class="primary-btn" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M7 5.25a1.25 1.25 0 0 1 1.9-1.07l11 6.75a1.25 1.25 0 0 1 0 2.14l-11 6.75A1.25 1.25 0 0 1 7 18.75V5.25z" />
+          </svg>
+          <span data-i18n="challengeStart">Start Challenge</span>
+        </button>
+
+        <div class="challenge-divider"><span data-i18n="challengeOrCreate">OR CREATE ONE</span></div>
+
+        <div class="challenge-create-box">
+          <span id="generatedChallengeCode" class="challenge-code-text">CL-C8-49281-0</span>
+          <button id="copyCreatedChallengeBtn" class="secondary-btn challenge-copy-btn" type="button" data-i18n="challengeShareCode">
+            Share Code
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Respectful One-Time Rating Modal (Only after joyful milestones, never shown twice) -->
+    <div id="rateOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rateTitle">
+      <div class="modal rate-modal">
+        <div class="modal-glow" aria-hidden="true"></div>
+        <div class="rate-stars-row" aria-hidden="true">★★★★★</div>
+        <h2 id="rateTitle" class="modal-title small-title" data-i18n="rateTitle">Enjoying Circuit Line?</h2>
+        <p class="modal-subtitle" data-i18n="rateDesc">
+          If you love the game, a quick rating helps indie puzzle games grow!
+        </p>
+
+        <div class="modal-actions compact-actions">
+          <button id="rateNowBtn" class="primary-btn" type="button" data-i18n="rateNow">Rate Now ★</button>
+          <button id="rateDismissBtn" class="secondary-btn" type="button" data-i18n="rateLater">Maybe Later</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lightweight Non-Blocking Toast Banner -->
+    <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="./game.js" defer></script>
+</body>
+</html>

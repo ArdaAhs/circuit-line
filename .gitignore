@@ -1,0 +1,15 @@
+# Release signing keys & credentials — NEVER commit or publish!
+release-keys/
+*.jks
+*.keystore
+*.p12
+android/keystore.properties
+keystore.properties
+
+# Dependencies, Android build outputs & OS junk
+node_modules/
+android/app/build/
+android/build/
+android/.gradle/
+.DS_Store
+Thumbs.db
