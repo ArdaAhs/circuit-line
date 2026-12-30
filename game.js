@@ -19,10 +19,14 @@
 
   const CIRCUIT_BONUS = 250;
   const CIRCUIT_ARC_DELAY = 0.35; // ~350ms electric arc anticipation before clearing
-  const MAX_EMP = 3;              // Cap stored EMP charges at 3
-  const MAX_EMP_BONUS = 200;      // Bonus score when bar fills while already at 3/3 EMP
-  const START_ROTATE_TOKENS = 2;  // Start each run with 2 Rotate tokens
-  const MAX_ROTATE_TOKENS = 3;    // Cap Rotate tokens at 3 (+1 every 2 stage-ups)
+  const MAX_EMP = 3;              // Cap stored EMP charges at 3 (2 in Classic Mode)
+  const CLASSIC_MAX_EMP = 2;      // Classic Mode max EMP cap for real late-game challenge
+  const MAX_EMP_BONUS = 200;      // Bonus score when bar fills while already at max EMP
+  const START_ROTATE_TOKENS = 2;  // Start non-Classic runs with 2 Rotate tokens
+  const MAX_ROTATE_TOKENS = 3;    // Cap Rotate tokens at 3 (2 in Classic Mode)
+  const CLASSIC_START_ROTATE = 1; // Classic Mode starts with 1 Rotate token
+  const CLASSIC_MAX_ROTATE = 2;   // Classic Mode max stored Rotate tokens
+  const CLASSIC_MAX_HINTS = 2;    // Classic Mode max Hints usable per run (prevents hoarding)
   const START_HINT_BALANCE = 3;   // New players start with 3 persistent Hints in wallet
   const HINT_AD_REWARD_AMT = 2;   // Rewarded ad refill grants +2 Hints (AdManager ready)
   const MAX_HINT_BALANCE = 99;    // Generous wallet ceiling
@@ -499,6 +503,7 @@
       hintCrossCallout: 'MULTI-CLEAR!',
       hintNoMoveToast: 'No legal moves left!',
       hintRotateOrEmpToast: 'No fit as-is — try Rotate or EMP!',
+      hintClassicCapToast: 'Max 2 hints per Classic run!',
     },
     tr: {
       score: 'SKOR',
@@ -863,6 +868,7 @@
       hintCrossCallout: 'ÇAPRAZ HAMLE!',
       hintNoMoveToast: 'Geçerli hamle kalmadı!',
       hintRotateOrEmpToast: 'Bu açıyla yer yok — Döndür veya EMP kullan!',
+      hintClassicCapToast: 'Klasik modda oyun başına en fazla 2 ipucu kullanılabilir!',
     },
   };
 
@@ -1512,163 +1518,40 @@
   }
 
   // =========================================================================
-  // Layered Native Haptics (@capacitor/haptics with Web Vibrate Fallback)
-  // Uses Capacitor.Plugins.Haptics (impact, notification & vibrate({duration}))
-  // for reliable native Android vibration even on older WebViews (Galaxy A8+ etc.),
-  // safely guarded so devices without a vibration motor never throw.
+  // Platform-Specific Haptics Bridge (delegates to haptics.js -> window.CircuitHaptics)
+  // - iOS: Native Taptic Engine ONLY (selectionChanged / impact / notification), NEVER vibrate()
+  // - Android: Snappy short motor pulses (10-30ms)
+  // - Rate-limited (>=48ms), central timer cancellation (stopAll), live settings check
   // =========================================================================
   const Haptics = (() => {
-    const webSupported = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
-    let lastHoverTickAt = 0;
-
-    function isNativeCapacitor() {
-      try {
-        return Boolean(typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
-      } catch {
-        return false;
-      }
+    const mod = typeof window !== 'undefined' && window.CircuitHaptics ? window.CircuitHaptics : null;
+    if (mod && typeof mod.configure === 'function') {
+      mod.configure({ isEnabled: () => Boolean(profile && profile.settings && profile.settings.haptics) });
     }
-
-    function getCapHaptics() {
-      if (!isNativeCapacitor()) return null;
-      try {
-        return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics) || null;
-      } catch {
-        return null;
-      }
-    }
-
-    function webPulse(pattern) {
-      if (!webSupported || isNativeCapacitor()) return;
-      try { navigator.vibrate(pattern); } catch {}
-    }
-
-    function capCall(fn) {
-      try {
-        const res = fn();
-        if (res && typeof res.catch === 'function') res.catch(() => {});
-        return true;
-      } catch {
-        return false;
-      }
-    }
-
-    function nativeImpact(style, fallbackPattern) {
-      if (!profile.settings.haptics) return;
-      const cap = getCapHaptics();
-      if (cap && typeof cap.impact === 'function') {
-        capCall(() => cap.impact({ style }));
-        return;
-      }
-      webPulse(fallbackPattern);
-    }
-
-    function nativeVibrate(durationMs, fallbackPattern) {
-      if (!profile.settings.haptics) return;
-      const cap = getCapHaptics();
-      if (cap && typeof cap.vibrate === 'function') {
-        capCall(() => cap.vibrate({ duration: durationMs }));
-        return;
-      }
-      if (cap && typeof cap.impact === 'function') {
-        capCall(() => cap.impact({ style: durationMs >= 32 ? 'HEAVY' : 'MEDIUM' }));
-        return;
-      }
-      webPulse(fallbackPattern || durationMs);
-    }
-
-    function nativeNotify(type, fallbackPattern) {
-      if (!profile.settings.haptics) return;
-      const cap = getCapHaptics();
-      if (cap && typeof cap.notification === 'function') {
-        capCall(() => cap.notification({ type }));
-        return;
-      }
-      webPulse(fallbackPattern);
-    }
-
-    function triggerHaptic(type) {
-      if (!profile.settings.haptics) return;
-      switch (type) {
-        case 'tap':
-        case 'selection':
-        case 'pickup':
-        case 'light':
-          nativeImpact('LIGHT', 10);
-          break;
-        case 'test':
-          // Crisp immediate confirmation pulse when toggling Haptics ON in Settings
-          nativeImpact('LIGHT', 14);
-          break;
-        case 'place':
-          nativeImpact('LIGHT', 12);
-          break;
-        case 'undo':
-          nativeImpact('LIGHT', [10, 18, 10]);
-          break;
-        case 'invalid':
-          nativeNotify('WARNING', [14, 24, 14]);
-          break;
-        case 'lineClear':
-          nativeImpact('MEDIUM', 20);
-          break;
-        case 'multiClear':
-          nativeImpact('HEAVY', [18, 26, 26]);
-          setTimeout(() => { if (profile.settings.haptics) nativeVibrate(24, 24); }, 48);
-          break;
-        case 'circuitZap':
-          nativeImpact('HEAVY', [24, 30, 38]);
-          setTimeout(() => { if (profile.settings.haptics) nativeVibrate(38, 38); }, 52);
-          break;
-        case 'circuitBurst':
-          nativeVibrate(42, 42);
-          break;
-        case 'overload':
-          nativeVibrate(34, [20, 26, 32]);
-          break;
-        case 'empBlast':
-          nativeVibrate(60, [36, 28, 48]);
-          break;
-        case 'celebrate':
-          nativeNotify('SUCCESS', [16, 20, 16, 20, 28]);
-          break;
-        case 'gameOver':
-          nativeNotify('ERROR', [28, 40, 40]);
-          break;
-        default:
-          nativeImpact('LIGHT', 10);
-          break;
-      }
-    }
-
+    const noop = () => false;
+    if (mod) return mod;
     return {
-      trigger: triggerHaptic,
-      testTap() { triggerHaptic('test'); },
-      tap() { triggerHaptic('tap'); },
-      selection() { triggerHaptic('selection'); },
-      pickup() { triggerHaptic('pickup'); },
-      hoverTick() {
-        if (!profile.settings.haptics) return;
-        const now = performance.now();
-        if (now - lastHoverTickAt < 34) return;
-        lastHoverTickAt = now;
-        const cap = getCapHaptics();
-        if (cap && typeof cap.selectionChanged === 'function') {
-          capCall(() => cap.selectionChanged());
-          return;
-        }
-        webPulse(5);
-      },
-      place() { triggerHaptic('place'); },
-      undo() { triggerHaptic('undo'); },
-      invalid() { triggerHaptic('invalid'); },
-      lineClear(comboMult = 1) { triggerHaptic(comboMult >= 2 ? 'multiClear' : 'lineClear'); },
-      circuitZap() { triggerHaptic('circuitZap'); },
-      circuitBurst() { triggerHaptic('circuitBurst'); },
-      overload() { triggerHaptic('overload'); },
-      empBlast() { triggerHaptic('empBlast'); },
-      celebrate() { triggerHaptic('celebrate'); },
-      gameOver() { triggerHaptic('gameOver'); },
+      stopAll: noop,
+      stopAllHaptics: noop,
+      resetWinGuards: noop,
+      trigger: noop,
+      triggerOnce: noop,
+      testTap: noop,
+      tap: noop,
+      selection: noop,
+      pickup: noop,
+      hoverTick: noop,
+      place: noop,
+      undo: noop,
+      invalid: noop,
+      lineClear: noop,
+      circuitZap: noop,
+      circuitBurst: noop,
+      overload: noop,
+      empBlast: noop,
+      levelUp: noop,
+      celebrate: noop,
+      gameOver: noop,
     };
   })();
 
@@ -2579,6 +2462,8 @@
     hintRefilling: false,
     hintFocusBoost: 0,
     queuedHintTap: false,
+    classicHintsUsed: 0,
+    dailyCompletedThisRun: false,
     isLowSpace: false,
     musicTension: false,
     reviveUsed: false,
@@ -6477,15 +6362,18 @@
   }
 
   function maybeSpawnClassicObstacles() {
-    // Stage 1-2 stay 100% pure fundamentals; obstacles introduce smoothly one-by-one from Stage 3+
+    // Stages 1-2 stay 100% pure fundamentals; Stages 3-4 stay welcoming & gentle;
+    // Stage 5+ ramps pressure cleanly, and Stage 8+ brings true high-level board tension (always fair & path-verified!)
     if (state.stage < 3) return;
     const totalCells = state.gridRows * state.gridCols;
     const fillRatio = countOccupiedCells(state.grid) / totalCells;
-    if (fillRatio > 0.54) return;
+    const maxFillAllowed = state.stage >= 8 ? 0.58 : state.stage >= 5 ? 0.56 : 0.54;
+    if (fillRatio > maxFillAllowed) return;
 
-    // Stage 5+: Rare Insulator Wall (max 1 in Stage 5-6, max 2 in Stage 7+; never walls off terminals)
-    const maxInsulators = state.stage >= 7 ? 2 : 1;
-    if (state.stage >= 5 && countInsulatorsOnBoard() < maxInsulators && fillRatio < 0.46 && Math.random() < 0.15) {
+    // Stage 5+: Insulator Wall (max 2 in Stage 5-7, max 3 in Stage 8+; ALWAYS verified via BFS so terminals never wall off)
+    const maxInsulators = state.stage >= 8 ? 3 : state.stage >= 5 ? 2 : 1;
+    const insulatorChance = state.stage >= 8 ? 0.24 : state.stage >= 5 ? 0.19 : 0.15;
+    if (state.stage >= 5 && countInsulatorsOnBoard() < maxInsulators && fillRatio < 0.48 && Math.random() < insulatorChance) {
       const pos = findSafeInteriorEmptyCell();
       if (pos) {
         const wall = {
@@ -6508,8 +6396,10 @@
       }
     }
 
-    // Stage 4+: Occasional Overheating Countdown Block (gentle 6-turn fuse in Stage 4-5, 5 turns at Stage 6+)
-    if (state.stage >= 4 && countOverheatsOnBoard() < 1 && Math.random() < 0.18) {
+    // Stage 4+: Overheating Countdown Block (gentle 6 turns in Stage 4-5, 5 turns in Stage 6-7, tighter 4 turns & max 2 at Stage 8+)
+    const maxOverheats = state.stage >= 8 ? 2 : 1;
+    const overheatChance = state.stage >= 8 ? 0.28 : state.stage >= 5 ? 0.22 : 0.18;
+    if (state.stage >= 4 && countOverheatsOnBoard() < maxOverheats && Math.random() < overheatChance) {
       const pos = findSafeInteriorEmptyCell();
       if (pos) {
         state.grid[pos.r][pos.c] = {
@@ -6519,7 +6409,7 @@
           isGoldenChip: false,
           fuseHp: 0,
           isInsulator: false,
-          overheatTurns: state.stage >= 6 ? 5 : 6,
+          overheatTurns: state.stage >= 8 ? 4 : state.stage >= 6 ? 5 : 6,
           diodeDir: null,
         };
         AudioFX.fuseCrack();
@@ -6527,9 +6417,10 @@
       }
     }
 
-    // Stage 3+: Rare Fuse / Locked Tile (max 1 in Stage 3, max 2 in Stage 4+)
-    const maxFuses = state.stage >= 4 ? 2 : 1;
-    if (state.stage >= 3 && countFuseTilesOnBoard() < maxFuses && Math.random() < 0.24) {
+    // Stage 3+: Fuse / Locked Tile (max 1 in Stage 3, max 2 in Stage 4-7, max 3 in Stage 8+)
+    const maxFuses = state.stage >= 8 ? 3 : state.stage >= 4 ? 2 : 1;
+    const fuseChance = state.stage >= 8 ? 0.34 : state.stage >= 5 ? 0.28 : 0.24;
+    if (state.stage >= 3 && countFuseTilesOnBoard() < maxFuses && Math.random() < fuseChance) {
       const pos = findSafeInteriorEmptyCell();
       if (pos) {
         state.grid[pos.r][pos.c] = {
@@ -7375,7 +7266,7 @@
     syncVoltageAndStageUI(false);
     AudioFX.setMusicDucked(true);
     AudioFX.newBest();
-    Haptics.celebrate();
+    Haptics.celebrate('level_win');
 
     const earnedStars = calculateLevelStars();
     const prevStars = Number(profile.adventure.stars[state.levelNum]) || 0;
@@ -7453,7 +7344,7 @@
     syncVoltageAndStageUI(false);
     AudioFX.setMusicDucked(true);
     AudioFX.gameOver();
-    Haptics.gameOver();
+    Haptics.gameOver('level_fail');
 
     levelFailedBadge.textContent = `${tr('levelWord')} ${state.levelNum}`;
     levelFailedSubtitle.textContent = reason === 'outOfMoves' ? tr('outOfMoves') : tr('noMoves');
@@ -7999,8 +7890,30 @@
     return true;
   }
 
+  function getMaxEmpCharges() {
+    return state.mode === 'classic' ? CLASSIC_MAX_EMP : MAX_EMP;
+  }
+
+  function getStartRotateTokens() {
+    return state.mode === 'classic' ? CLASSIC_START_ROTATE : START_ROTATE_TOKENS;
+  }
+
+  function getMaxRotateTokens() {
+    return state.mode === 'classic' ? CLASSIC_MAX_ROTATE : MAX_ROTATE_TOKENS;
+  }
+
+  function getShiftSocketInterval() {
+    if (state.mode === 'classic') {
+      if (state.stage >= 8) return 4;
+      if (state.stage >= 6) return 5;
+    }
+    return SHIFT_SOCKET_MOVES;
+  }
+
   function getCircuitsNeededForStage(stage = state.stage) {
-    return Math.min(3 + (stage - 1), 7);
+    // Stages 1-4 stay welcoming (3, 4, 5, 6); Classic Mode Stage 5+ ramps up to 10 for real late-game tension
+    const cap = state.mode === 'classic' ? 10 : 7;
+    return Math.min(3 + (stage - 1), cap);
   }
 
   // =========================================================================
@@ -8332,6 +8245,14 @@
       canvas.style.cursor = 'default';
     }
 
+    if (state.mode === 'classic' && state.classicHintsUsed >= CLASSIC_MAX_HINTS) {
+      AudioFX.buttonClick();
+      Haptics.invalid();
+      showToast(tr('hintClassicCapToast'));
+      syncVoltageAndStageUI(false);
+      return;
+    }
+
     const balance = Math.max(0, Math.floor(Number(profile.hintBalance) || 0));
     if (balance <= 0) {
       if (!AdManager.isRewardedReady('hint')) return;
@@ -8374,6 +8295,7 @@
     }
 
     profile.hintBalance = Math.max(0, balance - 1);
+    if (state.mode === 'classic') state.classicHintsUsed++;
     saveProfile();
     state.activeHint = best;
     state.hintFocusBoost = 1;
@@ -8750,18 +8672,28 @@
 
     if (hintBtn && hintCountBadge) {
       const hintBal = Math.max(0, Math.floor(Number(profile.hintBalance) || 0));
-      const needsRefill = hintBal <= 0 && !state.activeHint;
+      const classicRemaining = state.mode === 'classic'
+        ? Math.max(0, CLASSIC_MAX_HINTS - (state.classicHintsUsed || 0))
+        : MAX_HINT_BALANCE;
+      const classicCapped = state.mode === 'classic' && classicRemaining <= 0 && !state.activeHint;
+      const needsRefill = !classicCapped && hintBal <= 0 && !state.activeHint;
       const canRefill = AdManager.isRewardedReady('hint');
       // Never lock hintBtn disabled during the brief 350ms pendingCircuitClear (tap queues cleanly!)
       hintBtn.disabled =
         state.isGameOver ||
         tutorial.active ||
         state.hintRefilling ||
+        classicCapped ||
         (needsRefill && !canRefill);
       hintBtn.classList.toggle('is-active-hint', Boolean(state.activeHint));
       hintBtn.classList.toggle('needs-refill', needsRefill);
-      hintBtn.title = needsRefill ? tr('hintRefillTitle') : tr('hintLabel');
-      hintCountBadge.textContent = needsRefill ? `+${HINT_AD_REWARD_AMT}` : String(hintBal);
+      hintBtn.title = classicCapped
+        ? tr('hintClassicCapToast')
+        : needsRefill
+          ? tr('hintRefillTitle')
+          : tr('hintLabel');
+      const displayCount = state.mode === 'classic' ? Math.min(hintBal, classicRemaining) : hintBal;
+      hintCountBadge.textContent = needsRefill ? `+${HINT_AD_REWARD_AMT}` : String(displayCount);
       hintCountBadge.classList.remove('hidden');
     }
 
@@ -9835,12 +9767,16 @@
     state.empCharges = 0;
     state.empTargeting = false;
     state.empHoverCell = null;
-    state.rotateTokens = START_ROTATE_TOKENS;
+    state.rotateTokens = getStartRotateTokens();
     state.rotateMode = false;
     state.rotateSelectedSlot = null;
     state.rotatePreviewTurns = 1;
     state.rotatePreviewPiece = null;
     state.activeHint = null;
+    state.classicHintsUsed = 0;
+    state.dailyCompletedThisRun = false;
+    Haptics.stopAll();
+    Haptics.resetWinGuards();
     syncRotatePickerUI();
     state.isLowSpace = false;
     state.musicTension = false;
@@ -9854,7 +9790,7 @@
     state.movesSinceLastCircuit = 99;
     state.overloadMoves = 0;
     state.overloadJustTriggered = false;
-    state.shiftCountdown = SHIFT_SOCKET_MOVES;
+    state.shiftCountdown = getShiftSocketInterval();
     state.shiftDir = 1;
 
     clearPendingUiTimers();
@@ -10250,6 +10186,7 @@
         voltageProgress: state.stageProgress,
         empCharges: state.empCharges,
         rotateTokens: state.rotateTokens,
+        classicHintsUsed: state.classicHintsUsed || 0,
         combo: state.combo,
         maxComboThisRun: state.maxComboThisRun,
         overloadMovesLeft: state.overloadMoves,
@@ -10414,8 +10351,12 @@
     state.runUsedEmp = Boolean(saved.runUsedEmp);
     state.stage = Math.max(1, Number(saved.stage) || 1);
     state.stageProgress = Math.max(0, Number(saved.voltageProgress) || 0);
-    state.empCharges = Math.max(0, Math.min(MAX_EMP, Number(saved.empCharges) || 0));
-    state.rotateTokens = Math.max(0, Math.min(MAX_ROTATE_TOKENS, Number(saved.rotateTokens) ?? START_ROTATE_TOKENS));
+    state.empCharges = Math.max(0, Math.min(getMaxEmpCharges(), Number(saved.empCharges) || 0));
+    state.rotateTokens = Math.max(0, Math.min(getMaxRotateTokens(), Number(saved.rotateTokens) ?? getStartRotateTokens()));
+    state.classicHintsUsed = Math.max(0, Math.min(CLASSIC_MAX_HINTS, Number(saved.classicHintsUsed) || 0));
+    state.dailyCompletedThisRun = false;
+    Haptics.stopAll();
+    Haptics.resetWinGuards();
     state.combo = Math.max(0, Number(saved.combo) || 0);
     state.maxComboThisRun = Math.max(state.combo, Number(saved.maxComboThisRun) || 0);
     state.overloadMoves = Math.max(0, Number(saved.overloadMovesLeft) || 0);
@@ -11245,7 +11186,7 @@
     syncVoltageAndStageUI(false);
     AudioFX.setMusicDucked(true);
     AudioFX.gameOver();
-    Haptics.gameOver();
+    Haptics.gameOver('game_over');
 
     const locale = profile.settings.lang === 'tr' ? 'tr-TR' : 'en-US';
     const baseReason = reason === 'time' ? tr('timesUp') : tr('noMoves');
@@ -11310,6 +11251,11 @@
   }
 
   function openDailyCompleteOverlay() {
+    // Strict one-shot guard: Daily Mode win & haptic celebration fire AT MOST ONCE per win
+    if (state.dailyCompletedThisRun || state.isGameOver) return;
+    state.dailyCompletedThisRun = true;
+    state.isGameOver = true;
+
     const today = state.dailyDateKey || getTodayLocalDateKey();
     const dayNum = getDailyDayNumber(today);
 
@@ -11331,7 +11277,6 @@
     syncStartScreenUI();
     updateHud(false);
 
-    state.isGameOver = true;
     clearActiveRunSave();
     state.drag = null;
     state.empTargeting = false;
@@ -11346,7 +11291,7 @@
     syncVoltageAndStageUI(false);
     AudioFX.setMusicDucked(true);
     AudioFX.newBest();
-    Haptics.celebrate();
+    Haptics.celebrate('daily_win');
 
     dailyCompleteBadge.textContent = `${tr('dailyTag')} #${dayNum} ⚡`;
     dailyCompleteSubtitle.textContent = `${tr('dailySolvedSub')} (${today})`;
@@ -12081,12 +12026,12 @@
       triggerOverheatExplosion(exploding[i].r, exploding[i].c);
     }
 
-    // 3. Shifting Socket countdown (every 6 placed blocks)
+    // 3. Shifting Socket countdown (faster at Classic Stage 8+: 4 moves; Stage 6-7: 5 moves; Levels: 6 moves)
     let didShift = false;
     if (isShiftingSocketActive()) {
       state.shiftCountdown--;
       if (state.shiftCountdown <= 0) {
-        state.shiftCountdown = SHIFT_SOCKET_MOVES;
+        state.shiftCountdown = getShiftSocketInterval();
         didShift = Boolean(shiftOutputTerminalByOne());
       }
     }
@@ -12687,7 +12632,8 @@
         true
       );
 
-      if (state.empCharges < MAX_EMP) {
+      const maxEmp = getMaxEmpCharges();
+      if (state.empCharges < maxEmp) {
         state.empCharges++;
         spawnFloatingText(
           boardCenterX,
@@ -12711,8 +12657,12 @@
         );
       }
 
-      // Award +1 Rotate Token every 2 Stage-Ups (Stages 3, 5, 7...), capped at MAX_ROTATE_TOKENS=3
-      if (state.stage % 2 === 1 && state.rotateTokens < MAX_ROTATE_TOKENS) {
+      // Classic Mode: slower Rotate earning (every 3 Stage-Ups: 4, 7, 10..., max 2); other modes: every 2 Stage-Ups (max 3)
+      const maxRot = getMaxRotateTokens();
+      const earnRotate = state.mode === 'classic'
+        ? (state.stage >= 4 && (state.stage - 1) % 3 === 0)
+        : (state.stage % 2 === 1);
+      if (earnRotate && state.rotateTokens < maxRot) {
         state.rotateTokens++;
         spawnFloatingText(
           boardCenterX,
@@ -12740,7 +12690,13 @@
       AudioFX.circuitBurst(state.combo);
       state.boardPulseAccent = 1;
     }
-    Haptics.circuitBurst();
+
+    const isDailyWinNow = state.mode === 'daily';
+    const isLevelWinNow = state.mode === 'levels' && areAllLevelObjectivesMet();
+    if (!isDailyWinNow && !isLevelWinNow) {
+      if (leveledUp) Haptics.levelUp();
+      else Haptics.circuitBurst();
+    }
     triggerHitStop(hitGoldenChip || hitGoldenTerminal ? 0.045 : 0.036);
     triggerShake(0.26, hitGoldenChip || hitGoldenTerminal ? 4.8 : 3.8, 0, 0);
 
@@ -12749,14 +12705,14 @@
     state.runCircuitScore += Math.max(0, state.score - scoreBeforeCircuit);
 
     // Daily Circuit Mode goal: Complete 1 Circuit Clear!
-    if (state.mode === 'daily') {
+    if (isDailyWinNow) {
       computeEnergizedState();
       openDailyCompleteOverlay();
       return;
     }
 
     // Adventure / Levels Mode: Immediately celebrate win if all level objectives are met!
-    if (state.mode === 'levels' && areAllLevelObjectivesMet()) {
+    if (isLevelWinNow) {
       computeEnergizedState();
       syncLevelObjectivesUI();
       openLevelCompleteOverlay();
@@ -14164,6 +14120,7 @@
     syncSettingsUI();
     AudioFX.buttonClick();
     if (profile.settings.haptics) Haptics.testTap();
+    else Haptics.stopAll();
   });
 
   setShakeToggle.addEventListener('click', () => {

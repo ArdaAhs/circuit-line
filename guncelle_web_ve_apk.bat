@@ -64,7 +64,7 @@ goto menu
 echo.
 echo --- [WEB + iOS] GitHub'a Gonderiliyor (Pages + macOS .ipa Build) ---
 cd /d "D:\Circuit Line Game Files"
-git add index.html style.css game.js manifest.json assets/ package.json package-lock.json capacitor.config.json ios/ .github/ .gitignore guncelle_web_ve_apk.bat
+git add index.html style.css haptics.js game.js manifest.json assets/ package.json package-lock.json capacitor.config.json ios/ .github/ .gitignore guncelle_web_ve_apk.bat
 git diff --cached --quiet
 if not errorlevel 1 (
   echo Degisiklik bulunamadi, yine de push kontrol ediliyor...
